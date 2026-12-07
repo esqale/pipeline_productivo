@@ -36,8 +36,16 @@ def run(ctx: config.Contexto) -> None:
             )
 
     config.HISTORIA.mkdir(parents=True, exist_ok=True)
-    duckdb.sql(
-        f"COPY (SELECT * FROM read_csv_auto('{ctx.archivo_input.as_posix()}', header=true, sep=','))"
-        f" TO '{ctx.archivo_historia.as_posix()}' (FORMAT parquet)"
-    )
+    # Mismos tipos que la historia: ids enteros, todo lo demás decimal (TRY_CAST: un valor
+    # roto queda NULL y lo marca el chequeo de calidad, en vez de frenar la ingesta).
+    try:
+        duckdb.sql(
+            f"COPY (SELECT TRY_CAST(numero_de_cliente AS BIGINT) AS numero_de_cliente,"
+            f" TRY_CAST(foto_mes AS BIGINT) AS foto_mes,"
+            f" TRY_CAST(COLUMNS(* EXCLUDE (numero_de_cliente, foto_mes)) AS DOUBLE)"
+            f" FROM read_csv('{ctx.archivo_input.as_posix()}', header=true, sep=',', all_varchar=true))"
+            f" TO '{ctx.archivo_historia.as_posix()}' (FORMAT parquet)"
+        )
+    except duckdb.Error as e:
+        raise config.ErrorBloqueante(f"No se pudo leer {ctx.archivo_input.name}: {e}")
     log.info("Ingesta: %s → %s", ctx.archivo_input.name, ctx.archivo_historia.name)

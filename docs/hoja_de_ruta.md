@@ -16,8 +16,8 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho
 |---|---|---|---|
 | 1.1 | Repo en GitHub con el esqueleto y compartido con los tres | — | ✅ |
 | 1.2 | `uv sync` funcionando en las tres laptops | 1.1 | ⬜ |
-| 1.3 | Definir y dejar lista la VM en la nube: clonar el repo, `uv sync`, acceso seguro (firewall limitado a nuestras IPs) | 1.1 | ⬜ |
-| 1.4 | Definir el bucket: qué se guarda ahí (historia, modelos, reportes) y cómo se copia a la VM | 1.3 | ⬜ |
+| 1.3 | Definir y dejar lista la VM en la nube: clonar el repo, `uv sync`, acceso seguro (firewall limitado a nuestras IPs) | 1.1 | ✅ |
+| 1.4 | Definir el bucket: qué se guarda ahí (historia, modelos, reportes) y cómo se copia a la VM | 1.3 | ✅ |
 
 ## 2. Investigación de estrategias
 
@@ -32,10 +32,10 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho
 
 | # | Qué hay que hacer | Necesita | Estado |
 |---|---|---|---|
-| 3.1 | Cargar 201901–202006 en `datos/historia/` (un parquet por mes) y subirlo al bucket | 1.4 | ⬜ |
+| 3.1 | Cargar 201901–202006 en `datos/historia/` (un parquet por mes) y subirlo al bucket | 1.4 | ✅ |
 | 3.2 | Base DuckDB con las tablas: `meses_procesados`, `scores`, `ganancia`, `calidad`, `alertas`, `tiempos` | — | ⬜ |
 | 3.3 | `paso02_calidad_pre`: columnas, tipos, duplicados, missings, rangos | 3.1 | ⬜ |
-| 3.4 | `paso03_fe`: portar `fe.py` del experimento (lags + deltas relativos) | 3.1 | ⬜ |
+| 3.4 | `paso03_fe`: portar `fe.py` del experimento (lags + deltas relativos) | 3.1 | ✅ |
 
 ## 4. Modelos base
 

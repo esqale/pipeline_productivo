@@ -11,6 +11,7 @@ DASHBOARDS = RAIZ / "dashboards"
 DB = RAIZ / "db" / "pipeline.duckdb"
 HISTORIA = RAIZ / "datos" / "historia"
 EXTERNOS = RAIZ / "datos" / "externos"
+FEATURES = RAIZ / "datos" / "features"
 MODELOS = RAIZ / "modelos"
 LOGS = RAIZ / "logs"
 
