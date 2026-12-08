@@ -280,6 +280,17 @@ table.t td.v{font-family:var(--mono);white-space:nowrap}
   <div class="card"><h4>Por defecto, E1</h4>Mientras no haya meses cerrados suficientes, manda E1. En el ensayo: E2 es coronada en 202005 (+9%) y vetada en 202006 (probabilidad 4,1 veces su historia), vuelve E1.</div>
 </div>
 
+<h3>De dónde sale cada número</h3>
+<div class="t-wrap"><table class="t">
+<tr><th>Límite</th><th>Sustento</th><th>Tipo</th></tr>
+<tr><td>Probabilidad media &gt; 2,5%</td><td>Es el punto de equilibrio de la consigna: si el cliente <i>promedio</i> lo pasa, el modelo dice que conviene estimular a todos.</td><td><span class="pill p-ded">deducido</span></td></tr>
+<tr><td>Probabilidad &gt; 2× su historia</td><td>En 2019 el peor caso fue 1,12×; E2 en 202006 dio 4,0×. El 2× cae en el medio de ese hueco.</td><td><span class="pill p-med">medido</span></td></tr>
+<tr><td>Manda &gt; 12% de la cartera, o &gt; 2× lo habitual</td><td>Lo normal es 2,7–3,9% (y varía hasta 1,3×); la falla de 202006 fue ~26% (39.386 clientes en vez de ~4.800). Se eligió un valor lejos de los dos.</td><td><span class="pill p-fij">criterio</span></td></tr>
+<tr><td>Margen de 5%</td><td>La diferencia entre E1 y E2 se mueve mes a mes entre −2,6% y +10%: es ruido. En el primer ensayo frenó a E2 con +2,8% y al mes siguiente la ventaja cayó a +1,2%.</td><td><span class="pill p-fij">criterio</span> sobre ruido medido</td></tr>
+<tr><td>2 meses cerrados</td><td>Uno solo es demasiado ruidoso; más meses harían que la regla reaccione tarde.</td><td><span class="pill p-fij">criterio</span></td></tr>
+</table></div>
+<div class="callout warn">En los cinco meses de 2019 ningún veto se habría disparado: es un freno de emergencia, no un control diario. La falla que previene solo se observó en 2020, y la regla se diseñó después de verla. Y que E2 haya pasado el margen en 202005 no prueba que fuera mejor: con diferencias mensuales de hasta 10%, +9% en dos meses todavía puede ser ruido.</div>
+
 <!-- ================================================================ -->
 <h2 id="hiper">5 · Hiperparámetros: cuáles y cómo se eligieron</h2>
 <p class="muted">Ninguno se eligió mirando 2020. Todo se midió con <b>ganancia en pesos</b> sobre el walk-forward de 2019, no con AUC: el AUC mide el orden de toda la cartera y lo que paga es acertar cerca del corte.</p>
