@@ -28,7 +28,24 @@ COSTO_ESTIMULO = 27_500
 UMBRAL = COSTO_ESTIMULO / (GANANCIA_ACIERTO + COSTO_ESTIMULO)   # 0,025
 
 # --- Modelado (ver docs/hallazgos.md y DECISIONES.md 9, 12, 14) -----------------
-SEMILLAS = (800011, 800029, 800053, 800077, 800101)   # el ensamble promedia estas
+# El ensamble promedia estas. Eran cinco; son diez desde el A/B de recetas
+# (hallazgos.md §17). La razon no es que diez midan mejor que cinco --la
+# diferencia, +0,44%, esta por debajo del ruido-- sino que promediar mas
+# modelos del MISMO tipo reduce la varianza sin agregar sesgo: la magnitud es
+# chica y no la podemos probar, pero el signo no puede ser negativo. Cuestan
+# 2,5 minutos de los 15.
+#
+# Las cinco primeras son las de siempre, en el mismo orden, para que las
+# corridas viejas sigan siendo reproducibles. Las cinco nuevas son las que se
+# midieron en el experimento, no numeros inventados ahora.
+#
+# OJO con una asimetria: E2_estatico carga las semillas que tiene guardadas en
+# modelos/e2_estatico/meta.json, que son cinco. Asi que E1 ensambla diez y E2
+# cinco, y parte de la ventaja de E1 pasa a ser del ensamble y no de la
+# estrategia. Esta anotado a proposito: se arregla reentrenando E2 una vez
+# offline, y hasta que eso pase la comparacion entre E1 y E2 tiene ese sesgo.
+SEMILLAS = (800011, 800029, 800053, 800077, 800101,
+            800113, 800131, 800159, 800173, 800189)
 RETENCION = 0.2            # fracción de negativos que sobrevive al undersampling
 RONDAS = 500               # provisorio: pendiente la curva de rondas
 VENTANA_TRAIN = (5, 4, 3)  # meses hacia atrás: [M-5, M-4, M-3], los últimos etiquetados

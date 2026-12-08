@@ -1026,3 +1026,161 @@ Vale la pena decirlo porque cambia cómo hay que leer la §14.1: los 379 s del p
 mes, que ahí quedaron explicados como *"el primer mes paga el arranque"*, pueden
 tener también una parte de esto. El techo de 900 s nunca estuvo en riesgo, pero el
 margen real depende del estado de la máquina, no sólo del código.
+
+---
+
+## 17. Las tres apuestas ajenas, medidas (`tools/ab_recetas.py`, `tools/fe_v2.py`)
+
+**Ninguna de las tres sobrevive. Y el resultado que más vale no es ninguna de
+ellas: es la lotería de semillas, que explica 20,8 millones y que casi nos hizo
+adoptar las tres.**
+
+Después de sintetizar once experimentos de otros grupos, tres apuestas salían con
+respaldo real: bajarle el peso a BAJA+1 (el único hallazgo que aparece en dos
+experimentos independientes), historia resumida —tendencia, percentil dentro del
+mes, Visa+Master combinadas— y achicar la búsqueda sin achicar el entrenamiento
+final. La tercera ya la cumplíamos por otro camino: Optuna corrió offline y el
+modelo final entrena con todas las filas. Las otras dos se midieron acá.
+
+El montaje: el walk-forward de 2019 de siempre (cinco meses, entrena
+`[M-5, M-4, M-3]`), **20 semillas** por receta, 250 entrenamientos, 133 minutos.
+Y cada receta medida de tres formas distintas, porque mezclarlas es como se cree
+en mejoras que no existen.
+
+### 17.1 La vara, y por qué hay que medirla con grupos disjuntos
+
+Esto es lo primero que hay que leer, porque reescribe todo lo que sigue. Entrenadas
+20 semillas, se arman **cuatro grupos de 5 que no comparten ninguna**, todos de la
+*misma* receta:
+
+| grupo (`base`, 5 semillas) | ganancia, 5 meses |
+|---|---|
+| semillas 1–5 — **las de producción** | 1.266,1 M |
+| semillas 6–10 | **1.286,9 M** |
+| semillas 11–15 | 1.273,9 M |
+| semillas 16–20 | 1.270,5 M |
+
+**Rango 20,8 M, desvío 9,0 M entre grupos, y las cinco de producción son las peores
+de las cuatro.** Es 1,6% de la ganancia decidido por qué números elegimos como
+semilla hace semanas, sin ninguna razón.
+
+Esto no es una curiosidad: es la razón por la que casi adoptamos tres cosas que no
+sirven. Con la tabla ingenua —comparar contra las 5 de producción— pasar de 5 a 10
+semillas "ganaba" **+22,0 M**. Medido con grupos disjuntos, gana **+5,6 M (+0,44%)**,
+por debajo del desvío. El +22 M era, casi todo, la mala suerte del grupo 1.
+
+Los ajenos reportaron 3,41 M por cambiar la semilla y lo tratamos como una nota al
+pie. Son 20,8 M de rango, y es la medición más importante de este documento.
+
+### 17.2 Las features de historia resumida: empate exacto
+
+`tools/fe_v2.py` suma lo que el grupo de features históricos midió: Visa+Master
+combinadas con sus cambios relativos (16 pares, los únicos que miden lo mismo en las
+dos tarjetas), el percentil del cliente dentro de su mes para las 30 variables más
+importantes, la pendiente sobre cuatro meses en lugar de tres. 1.362 variables
+contra 1.280, +6%.
+
+| | media de los 4 grupos de 5 | con 20 semillas | desvío entre grupos |
+|---|---|---|---|
+| `base` | 1.274,3 M | 1.286,7 M | 9,0 M |
+| `v2` | 1.273,5 M | 1.277,7 M | 6,8 M |
+
+Ocho décimas de millón sobre 1.274 M: **empate exacto**. Y con 20 semillas `v2`
+pierde por 9 M. Lo único real que compran las features es **estabilidad**: el desvío
+entre grupos baja de 9,0 a 6,8 M. Pero el ensamble compra la misma estabilidad más
+barato, así que las dos cosas se solapan y quedarse con una alcanza.
+
+El percentil mensual confirmó su mal pronóstico: ya lo habíamos probado en la
+competencia (`ACTUAL_MAS_RANKS_MENSUALES`, −2,1 M de media, gana 3 de 10) y acá
+tampoco aportó. Que el mismo agregado pierda en dos montajes distintos —325
+variables y 1.280— es evidencia bastante firme de que no es cosa del montaje.
+
+### 17.3 BAJA+1 con peso: ordena mejor, y no lo podemos cobrar
+
+Es el hallazgo con más respaldo de toda la tanda ajena y el que más incomoda, porque
+rompe justo la pieza de la que más evidencia tenemos. BAJA+1 entra como positivo con
+peso, y la clase que paga sigue siendo sólo BAJA+2.
+
+| | AUC | BAJA+2 capturados | envíos | a igual envíos | al corte propio |
+|---|---|---|---|---|---|
+| `base` | 0,9097 | 1.665 | 20.561 | — | — |
+| peso 0,2 | 0,9130 | 1.822 | 26.538 | +17,6 M | +8,3 M |
+| peso 0,5 | **0,9132** | **1.950** | **32.820** | **+25,3 M** | **−23,6 M** |
+
+Ordena mejor de verdad: el AUC sube 0,0035 —tanto como pasar de 1 a 20 semillas— y
+ve 285 BAJA+2 más. A igual cantidad de envíos da el número más grande de toda la
+tabla.
+
+**Pero al corte propio pierde 23,6 M, en 4 de los 5 meses**, porque manda 32.820
+clientes en vez de 20.561: 1,6 veces. Con BAJA+1 adentro la probabilidad ya no es
+P(BAJA+2) honesta, y el umbral del 2,5% deja de significar lo que significa. No es
+que el corte esté corrido y haya que recalibrarlo: es que la regla de corte deducida
+deja de existir.
+
+Para cobrar ese +25,3 M hay que **elegir** el `k`. Eso es exactamente lo que sacamos
+del pipeline con la §4, y es lo que a Aldeco y Steeb los llevó de 16/20 a 4/20 al
+cambiar de mes de validación. Cambiar la pieza mejor medida que tenemos por una que
+hay que elegir a dedo, a dos días de la entrega, no se hace.
+
+Y hay que decirlo entero: el +25,3 M está medido con **un solo** grupo de 5 semillas
+contra el grupo más desafortunado de `base`. Con 20,8 M de rango entre grupos, el
+efecto real puede ser bastante menor. **Queda sin confirmar**, y es la única pregunta
+que este experimento deja abierta.
+
+### 17.4 El límite del veto que esto dejó a la vista
+
+Supusimos que el veto por salud (§15) rechazaría la receta con BAJA+1, porque manda
+60% más gente. **No la rechaza**, y vale entender por qué:
+
+| receta | probabilidad media | tasa de envío |
+|---|---|---|
+| `base` | 0,403% | 3,12% |
+| peso 0,5 | 0,751% | 4,98% |
+
+La probabilidad media queda en 0,75%, lejísimos del 2,5% del punto de equilibrio que
+usa `VETO_PROB_ABSOLUTA`, y la tasa de 4,98% está muy por debajo del 12% de
+`VETO_TASA_ABSOLUTA`. El veto relativo tampoco salta, porque **compara a cada
+estrategia contra su propia historia**, y esta receta sería así desde el primer mes.
+
+O sea: el veto caza al modelo que **se corre con el tiempo**, que es para lo que lo
+escribimos, y es ciego al que **nace** descalibrado. No es un bug —vigilar deriva es
+otra cosa que vigilar calibración— pero es un límite que hay que saber, porque
+significa que el veto no nos protege de adoptar una receta mal calibrada: de eso nos
+protege medirla.
+
+### 17.5 Lo que se cambió, y lo que no
+
+**No se cambió el modelo.** Ni las features nuevas ni el objetivo con BAJA+1 pagan,
+y cambiar el feature engineering o la clase objetivo a dos días de la entrega a
+cambio de nada es riesgo puro.
+
+**Sí se subieron las semillas de 5 a 10** (`config.SEMILLAS`). Y la razón no es que
+diez midan mejor que cinco: la diferencia, +0,44%, está por debajo del ruido. Es que
+promediar más modelos del mismo tipo **reduce la varianza sin agregar sesgo**, así
+que la magnitud es chica y desconocida pero el signo no puede ser negativo. Cuesta
+2,5 minutos de los 15. Es la distinción con BAJA+1, que cambia *qué aprende* el
+modelo y por lo tanto puede estar mal para cualquier lado.
+
+Queda anotada una asimetría: `E2_estatico` carga las cinco semillas que tiene
+guardadas en `modelos/e2_estatico/meta.json`, así que E1 ensambla diez y E2 cinco, y
+parte de la ventaja de E1 pasa a ser del ensamble y no de la estrategia. Se arregla
+reentrenando E2 una vez, offline.
+
+**Sí se calló el falso positivo de `Finiciomora`**, el pendiente de la §8, pero en
+`paso04` y no en `fe.py`. El síntoma es una alerta que miente, no un modelo que anda
+mal: antes de medir el PSI, a las fechas crudas se les resta la moda del mes, así se
+compara la forma de la distribución y no el avance del calendario. El modelo queda
+**idéntico**. Reproducido con datos sintéticos: PSI 12,26 crudo, **0,00** centrado, y
+un mes roto a propósito sigue dando 1,71, muy arriba del umbral de 0,25.
+
+### Para el jueves
+
+Si preguntan qué tomamos de los experimentos de los otros grupos: **medimos las tres
+apuestas con más respaldo y no adoptamos ninguna**, porque ninguna le ganó al ruido
+entre semillas de nuestro propio baseline. Eso no es no haber hecho nada; es haber
+medido 250 entrenamientos para no cambiar el modelo por 0,8 M sobre 1.274 M.
+
+Y si preguntan cuál fue el hallazgo: que la elección de semillas vale 20,8 M en
+nuestro propio pipeline, que las cinco que veníamos usando son las peores de cuatro
+grupos equivalentes, y que **ese ruido es más grande que las tres mejoras que vinimos
+a probar, sumadas**.

@@ -41,6 +41,44 @@ PSI_AVISO, PSI_FUERTE = 0.10, 0.25
 MAX_VACIAS = 0.5          # corta si se vacia mas de esta fraccion de las variables top
 
 
+# Fechas del resumen de tarjeta que entran CRUDAS al modelo. No son magnitudes:
+# son un dia del calendario, asi que de un mes al siguiente la distribucion
+# entera se corre unos 30 lugares y el PSI estalla sin que haya pasado nada.
+# Medimos 12,1 y 7,6 en 202004, y 2,35 y 1,80 en 202003, todos los meses
+# (hallazgos.md §8). Dos de las TOP vigiladas son de esta familia:
+# Visa_Finiciomora (la 5a por importancia) y Master_Finiciomora (la 17a).
+#
+# El arreglo va ACA y no en el feature engineering a proposito. El sintoma es
+# una alerta que miente, no un modelo que anda mal, y tocar fe.py cambiaria lo
+# que el modelo come a dos dias de la entrega, sin haberlo medido aparte. Asi
+# el modelo queda identico y la alerta deja de gritar al vacio.
+FECHAS_CRUDAS = ("Finiciomora", "Fvencimiento", "fechaalta", "fultimo_cierre")
+
+
+def es_fecha_cruda(c: str) -> bool:
+    return any(k in c for k in FECHAS_CRUDAS)
+
+
+def contra_la_moda(x: np.ndarray) -> np.ndarray:
+    """Resta la fecha del cliente tipico del mes: deja 'cuantos dias contra el resto'.
+
+    Lo que nos importa vigilar no es si el calendario avanzo --avanza siempre--
+    sino si la FORMA de la distribucion cambio. Restar la moda saca el
+    corrimiento comun y deja justamente eso. Es la misma idea que RESTAR_MODA
+    en fe.py, que ya se le aplica a fultimo_cierre por esta misma razon.
+
+    Si el mes llega roto de verdad (todo en cero, o la columna apagada), restar
+    la moda no lo tapa: el cero pasa a ser la moda, y cualquier cambio de forma
+    sigue apareciendo. Y una columna 100% vacia la caza el chequeo de vacias,
+    que es otro y no pasa por aca.
+    """
+    finitos = x[np.isfinite(x)]
+    if finitos.size == 0:
+        return x
+    valores, cuentas = np.unique(finitos, return_counts=True)
+    return x - valores[np.argmax(cuentas)]
+
+
 def psi(ref: np.ndarray, hoy: np.ndarray, cortes: int = 10) -> float:
     """Population Stability Index entre dos meses, con los cortes del mes de referencia."""
     ref = ref[np.isfinite(ref)]
@@ -95,8 +133,10 @@ def run(ctx: config.Contexto) -> None:
     for c in top:
         a = ctx.feats.loc[ayer, c].to_numpy(dtype="float64", na_value=np.nan)
         b = ctx.feats.loc[hoy, c].to_numpy(dtype="float64", na_value=np.nan)
+        na = float(np.isnan(b).mean())       # se mide sobre el dato crudo, no sobre el centrado
+        if es_fecha_cruda(c):
+            a, b = contra_la_moda(a), contra_la_moda(b)
         v = psi(a, b)
-        na = float(np.isnan(b).mean())
         filas.append({"periodo": ctx.periodo, "paso": "04_post", "chequeo": f"psi:{c}",
                       "valor": v, "detalle": f"missing={na:.3f}"})
         if na >= 1.0:
