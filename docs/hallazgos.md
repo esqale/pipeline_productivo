@@ -1122,10 +1122,34 @@ del pipeline con la §4, y es lo que a Aldeco y Steeb los llevó de 16/20 a 4/20
 cambiar de mes de validación. Cambiar la pieza mejor medida que tenemos por una que
 hay que elegir a dedo, a dos días de la entrega, no se hace.
 
-Y hay que decirlo entero: el +25,3 M está medido con **un solo** grupo de 5 semillas
-contra el grupo más desafortunado de `base`. Con 20,8 M de rango entre grupos, el
-efecto real puede ser bastante menor. **Queda sin confirmar**, y es la única pregunta
-que este experimento deja abierta.
+**Confirmación (8/12).** El +25,3 M de arriba está medido con **un solo** grupo de 5
+semillas contra el grupo más desafortunado de `base`, y con 20,8 M de rango entre
+grupos eso no alcanza. Así que se entrenaron 20 semillas de cada receta y se
+comparó **par contra par**, cuatro grupos de 5 que no comparten ninguna semilla
+(`tools/confirmar_baja1.py`):
+
+| grupo | base | con peso | dif al corte propio | dif a igual envíos | envíos |
+|---|---|---|---|---|---|
+| 1 | 1.266,1 M | 1.242,5 M | −23,6 M | +25,3 M | 20.561 → 32.820 |
+| 2 | 1.286,9 M | 1.239,5 M | −47,5 M | −1,1 M | 20.963 → 33.249 |
+| 3 | 1.273,9 M | 1.246,7 M | −27,1 M | +11,0 M | 21.158 → 33.064 |
+| 4 | 1.270,5 M | 1.261,9 M | −8,6 M | +28,6 M | 20.681 → 32.794 |
+
+Las dos mitades del hallazgo no terminan igual:
+
+- **La pérdida al corte propio es real.** Pierde en **4 de 4** grupos, media −26,7 M,
+  desvío 16,0 M entre grupos, 3,3 veces el error estándar. Peor de lo que decía el
+  número único: eran −23,6 M y son −26,7 M de media.
+- **La ganancia a igual envíos no se confirma.** Media +15,9 M, no +25,3: aquel
+  número era el par más afortunado de los cuatro. Gana en 3 de 4 grupos y la media
+  es 2,3 veces el error estándar, con un grupo en contra. Hay señal, pero con cuatro
+  diferencias y una que cambia de signo no se puede decir cuánto vale.
+
+El AUC, en cambio, sube en los cuatro grupos sin excepción (0,9096–0,9099 →
+0,9132–0,9139). Eso es lo que hay que leer: **ordena mejor, y eso está firme; cuánta
+plata es eso, no**. Y como cobrarlo exige elegir el `k` a mano, la conclusión de
+arriba no se mueve: no entra. Lo que sí queda cerrado es la pregunta —ya no es "falta
+confirmarlo", es "medido, y la mitad cobrable no aguanta".
 
 ### 17.4 El límite del veto que esto dejó a la vista
 
