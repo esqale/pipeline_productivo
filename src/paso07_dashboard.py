@@ -49,7 +49,7 @@ def _registrar(con, ctx) -> None:
         float(sum(ctx.tiempos.values())), len(ctx.alertas)])
     guardar_mes(con, ctx.periodo, ctx.alertas, ctx.tiempos,
                 resumen_entrada(ctx.periodo, ctx.resumen.get("valores_no_numericos")),
-                configuracion())
+                {**configuracion(), "ventana_e1": ctx.resumen.get("ventana_e1")})
 
 
 def configuracion() -> dict:

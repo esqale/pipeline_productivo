@@ -3,8 +3,10 @@
 Corre dos estrategias y entrega UNA sola recomendacion por cliente.
 
   E1_reentrena  Se reentrena todos los meses con los 3 ultimos meses
-                ETIQUETADOS ([M-5, M-4, M-3]) y corta donde la consigna dice
+                ETIQUETADOS ([M-4, M-3, M-2]) y corta donde la consigna dice
                 que deja de pagar: P(BAJA+2) > 2,5%. No hay nada que tunear.
+                Si el archivo de M parece incompleto, M-2 no se usa (ver
+                ventana_e1) y entrena con [M-5, M-4, M-3].
 
   E2_estatico   Un unico modelo entrenado en 201907-201909, congelado, con un
                 top-k fijo elegido en 201910. Se entrena una sola vez y queda
@@ -13,7 +15,7 @@ Corre dos estrategias y entrega UNA sola recomendacion por cliente.
 
 La clase NUNCA viene en el input. Se deriva mirando la historia: un cliente es
 BAJA+2 en el mes m si esta en m, esta en m+1 y ya no esta en m+2. Por eso el
-mes mas nuevo que se puede entrenar es M-3.
+mes mas nuevo que se puede entrenar es M-2, y su etiqueta sale del archivo de M.
 
 Las probabilidades se desinflan antes de compararlas contra el umbral: el
 undersampling tira el 80% de los negativos y eso infla las probabilidades unas
@@ -60,6 +62,37 @@ def baja2(feats: pd.DataFrame, meses: list) -> np.ndarray:
         cli = feats.numero_de_cliente.to_numpy()
         y |= fila & np.isin(cli, list(en1)) & ~np.isin(cli, list(en2))
     return y
+
+
+def tasa_baja2(mes: int):
+    """Fraccion de clientes de `mes` que son BAJA+2, mirando solo la presencia."""
+    a, b, c = _clientes(mes), _clientes(config.menos(mes, -1)), _clientes(config.menos(mes, -2))
+    if a is None or b is None or c is None or not a:
+        return None
+    return len((a & b) - c) / len(a)
+
+
+def ventana_e1(periodo: int):
+    """Meses de entrenamiento de E1 y, si se cayo a la ventana segura, el motivo.
+
+    La etiqueta de M-2 sale del archivo de M. Si a ese archivo le faltan
+    clientes, aparecen como BAJA+2 en M-2 sin serlo y el modelo aprende de
+    etiquetas falsas. Se compara la tasa de BAJA+2 de M-2 contra la mediana de
+    los tres meses anteriores: si salta mas de SALTO_MAX_BAJAS veces, M-2 no se usa.
+    """
+    m2 = config.menos(periodo, 2)
+    previas = [tasa_baja2(config.menos(periodo, k)) for k in (5, 4, 3)]
+    hoy = tasa_baja2(m2)
+    if hoy is None or any(t is None for t in previas):
+        return config.meses_entrenamiento(periodo, config.VENTANA_TRAIN_SEGURA), (
+            f"E1 entreno sin {m2}: falta historia para comparar su tasa de BAJA+2.")
+    ref = float(np.median(previas))
+    if ref > 0 and hoy > config.SALTO_MAX_BAJAS * ref:
+        return config.meses_entrenamiento(periodo, config.VENTANA_TRAIN_SEGURA), (
+            f"E1 entreno sin {m2}: su tasa de BAJA+2 da {hoy:.2%}, {hoy / ref:.1f} veces la de los "
+            f"tres meses anteriores ({ref:.2%}). Esa etiqueta sale del archivo de {periodo}: si le "
+            f"faltan clientes, aparecen como bajas falsas. Se uso la ventana segura.")
+    return config.meses_entrenamiento(periodo), None
 
 
 def desinflar(p, s=config.RETENCION):
@@ -327,7 +360,10 @@ def run(ctx: config.Contexto) -> None:
     salidas = {}
 
     # --- E1: se reentrena con los ultimos 3 meses etiquetados
-    meses_tr = config.meses_entrenamiento(ctx.periodo)
+    meses_tr, motivo_ventana = ventana_e1(ctx.periodo)
+    if motivo_ventana:
+        ctx.alertas.append(motivo_ventana)
+    ctx.resumen["ventana_e1"] = meses_tr
     log.info("E1: entrena %s con %d semillas", meses_tr, len(config.SEMILLAS))
     m1 = _entrenar(feats, meses_tr, cols, config.SEMILLAS)
     p1 = _predecir(m1, X)

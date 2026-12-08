@@ -48,6 +48,10 @@ SEMILLAS = (800011, 800029, 800053, 800077, 800101,           # las 5 de producc
             800371, 800387, 800399, 800417, 800429,
             800443, 800461, 800471, 800483, 800497)
 
+# La ventana con la que se corrio el laboratorio del 08/12. Fija a proposito: si
+# config.VENTANA_TRAIN cambia, el cache viejo tiene que seguir significando lo mismo.
+VENTANA = (5, 4, 3)
+
 RECETAS = {"base": None, "b1w02": 0.2, "b1w05": 0.5}
 
 # Por tandas, para tener resultados parciales útiles cuanto antes.
@@ -96,7 +100,7 @@ def entrenar():
         y = np.isin(clase, ["BAJA+1", "BAJA+2"]) if w else (clase == "BAJA+2")
         peso = np.where(clase == "BAJA+1", w, 1.0) if w else None
         for mes in MESES_SCORE:
-            train = [config.menos(mes, k) for k in config.VENTANA_TRAIN]
+            train = [config.menos(mes, k) for k in VENTANA]
             es_train = feats.foto_mes.isin(train).to_numpy()
             es_score = (feats.foto_mes == mes).to_numpy()
             np.save(CACHE / f"clase_{mes}.npy", clase[es_score])
