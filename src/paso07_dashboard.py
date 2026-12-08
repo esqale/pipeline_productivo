@@ -126,13 +126,22 @@ def _baja2(mes):
     return (m0 & m1) - m2
 
 
-def _curva(prob, paga):
+def _curva(prob, paga, k_ref=0):
+    """Curva de ganancia acumulada por cantidad de envíos.
+
+    `g_igual` es la ganancia mandando exactamente `k_ref` clientes (lo que mandó
+    la campeona). Las estrategias cortan en cantidades distintas, así que su
+    ganancia real mezcla "ordena mejor" con "manda más"; a igual cantidad queda
+    sólo lo primero.
+    """
     orden = np.argsort(-prob, kind="stable")
     acum = np.cumsum(np.where(paga[orden], config.GANANCIA_ACIERTO, -config.COSTO_ESTIMULO))
     ks = np.arange(PASO_CURVA, min(MAX_CURVA, len(acum)) + 1, PASO_CURVA)
     k_opt = int(np.argmax(acum)) + 1
+    k_ref = min(int(k_ref), len(acum))
     return {"k": ks.tolist(), "g": np.round(acum[ks - 1] / 1e6, 2).tolist(),
-            "k_opt": k_opt, "g_opt": round(float(acum[k_opt - 1]) / 1e6, 2)}
+            "k_opt": k_opt, "g_opt": round(float(acum[k_opt - 1]) / 1e6, 2),
+            "g_igual": float(acum[k_ref - 1]) if k_ref > 0 else 0.0}
 
 
 def armar_datos(con) -> dict:
@@ -168,11 +177,13 @@ def armar_datos(con) -> dict:
         b2 = _baja2(p)
         cierre = None
         if b2 is not None:
-            cierre = {"baja2": len(b2), "tasa": len(b2) / max(1, int(c.clientes)), "est": {}}
+            k_ref = next((x["envios"] for x in est.values() if x["campeon"]), 0)
+            cierre = {"baja2": len(b2), "tasa": len(b2) / max(1, int(c.clientes)), "est": {},
+                      "k_ref": k_ref}
             for e, g in sc.groupby("estrategia"):
                 paga = np.isin(g.numero_de_cliente.to_numpy(), np.fromiter(b2, dtype=np.int64))
                 fila = real[(real.periodo == p) & (real.estrategia == e)] if not real.empty else real
-                cierre["est"][e] = {**_curva(g.probabilidad.to_numpy(), paga),
+                cierre["est"][e] = {**_curva(g.probabilidad.to_numpy(), paga, k_ref),
                                     **({k: float(v) for k, v in fila.iloc[0][
                                         ["enviados", "aciertos", "ganancia", "techo", "auc"]].items()}
                                        if not fila.empty else {})}

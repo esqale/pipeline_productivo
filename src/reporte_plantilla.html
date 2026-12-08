@@ -344,13 +344,18 @@ function ds(p) {
     lineas($("g_curva"), ser, {puntos: pts, tx: [0, 5000, 10000, 15000, 20000].map(x => ({x, l: n0(x)})), fy: v => n0(v)});
   }
 
-  $("tabla_est").innerHTML = tabla(["estrategia", "papel", "envíos", "prob. media", "ganancia esperada", "aciertos", "ganancia real", "% del techo", "mejor corte", "AUC"],
+  const kRef = d.cierre && d.cierre.k_ref;
+  $("tabla_est").innerHTML = tabla(["estrategia", "papel", "envíos", "prob. media", "ganancia esperada", "aciertos", "ganancia real",
+      kRef ? `real mandando ${n0(kRef)}` : "real a igual envíos", "% del techo", "mejor corte", "AUC"],
     Object.entries(d.estrategias).map(([n, x]) => { const c = d.cierre ? d.cierre.est[n] || {} : {};
       return [`<span style="color:${col(n)}">■</span> ${esc(n)}`,
         x.campeon ? "<b>campeona</b>" : x.vetada ? '<span class="malo">vetada</span>' : "retadora",
         n0(x.envios), pct(x.prob_media, 2), mill(x.gan_esperada) + (x.vetada ? ' <span class="malo" title="Estrategia vetada: su probabilidad está descalibrada">⚠</span>' : ""),
         c.aciertos != null ? n0(c.aciertos) : "pend.", c.ganancia != null ? mill(c.ganancia) : "pend.",
-        c.techo ? pct(c.ganancia / c.techo, 0) : "pend.", c.k_opt ? n0(c.k_opt) + " envíos" : "pend.", c.auc ? c.auc.toFixed(4) : "pend."]; }));
+        kRef && c.g_igual != null ? mill(c.g_igual) : "pend.",
+        c.techo ? pct(c.ganancia / c.techo, 0) : "pend.", c.k_opt ? n0(c.k_opt) + " envíos" : "pend.", c.auc ? c.auc.toFixed(4) : "pend."]; }))
+    + (kRef ? `<p class="nota">"Real mandando ${n0(kRef)}": la ganancia de cada estrategia si hubiera mandado a la misma cantidad de clientes que la campeona, ` +
+      `sus ${n0(kRef)} de probabilidad más alta. Las estrategias cortan en cantidades distintas; a igual cantidad, la diferencia es sólo cuál ordena mejor.</p>` : "");
 
   // 4 · campeona
   $("campeon").innerHTML = `<p><b>${esc(d.campeon)}</b>: ${esc(d.motivo)}</p><p class="nota">La regla, en este orden: (1) una estrategia que manda a más del 12% ` +
