@@ -291,11 +291,11 @@ techo de A fue **1.314** y el de B **1.377**, contra 1.226 y 1.353 con el
 objetivo limpio. En 202006 la diferencia para A es grande (128 contra 75). O sea
 que BAJA+1 parece aportar señal útil. Hay un trade-off real: el objetivo limpio
 es el que habilita el umbral deducido. **Falta un experimento controlado** — los
-números de BAJA+1 vienen de la corrida que tenía el bug del sorteo.
+números de BAJA+1 vienen de la corrida que tenía el bug del sorteo. **Resuelto en la §17.3**: con corte propio empeora; usado sólo para ordenar gana 0,7% en 2019 y queda para después del jueves.
 
 **El orden de lo que falta, y por qué ese orden:**
 
-1. **Curva de rondas.** Las 500 rondas están puestas a dedo, sin early stopping.
+1. ~~**Curva de rondas.**~~ **Hecho en la §17.2: 500 es el pico.** Las 500 rondas están puestas a dedo, sin early stopping.
    Se entrena una vez y se evalúa la ganancia a 100, 200, … 1500 rondas con
    `num_iteration` sobre el mismo modelo: un solo ajuste da toda la curva. Es lo
    más barato y puede valer más que todo lo demás.
@@ -1026,3 +1026,165 @@ Vale la pena decirlo porque cambia cómo hay que leer la §14.1: los 379 s del p
 mes, que ahí quedaron explicados como *"el primer mes paga el arranque"*, pueden
 tener también una parte de esto. El techo de 900 s nunca estuvo en riesgo, pero el
 margen real depende del estado de la máquina, no sólo del código.
+
+---
+
+## 17. Semillas, rondas y BAJA+1, medidos en el mismo banco (`tools/lab_recetas.py`)
+
+Tres preguntas que estaban contestadas a ojo: cuántas semillas promedia el
+ensamble (5), cuántos árboles tiene cada modelo (500, *"provisorio"*) y si BAJA+1
+tiene que entrar como positivo (§7 lo dejó abierto). Se midieron juntas para que
+los tres números salgan del mismo banco y sean comparables entre sí.
+
+**El banco.** Walk-forward dentro de 2019: para cada mes de 201906 a 201910 se
+entrena con `[M-5, M-4, M-3]` y se puntúa M, exactamente como `E1_reentrena`
+(mismo FE, mismo sorteo, mismo desinflado, mismos hiperparámetros: el script
+importa el código del pipeline, no lo copia). 201911 y 201912 quedan afuera por la
+decisión 17. La métrica es la ganancia sumada de los cinco meses cortando en el
+umbral deducido de 2,5%.
+
+Se entrenaron **30 semillas** de la receta base a 1.000 árboles, guardando la
+predicción cada 100 (los primeros 500 árboles de un modelo de 1.000 son idénticos
+a un modelo de 500, así que un solo entrenamiento da toda la curva), y **20
+semillas** de cada variante con BAJA+1. 350 entrenamientos, 3 h 56 min en
+`pipeline-vm`. Para que las comparaciones no hereden la suerte de una semilla, los
+grupos **no comparten semillas** y las variantes se comparan contra la base **con
+las mismas semillas**.
+
+El banco reproduce lo que ya sabíamos: las 5 semillas de producción dan
+1.268,4 M y las 5 siguientes 1.288,5 M, la misma diferencia que se había visto con
+otro script.
+
+### 17.1 Semillas: 10
+
+| semillas | grupos disjuntos | ganancia media | rango | desvío |
+|---|---|---|---|---|
+| 5 | 6 | 1.277,4 M | 1.268,4 – 1.288,5 | 7,2 M |
+| **10** | 3 | **1.285,0 M** | 1.282,7 – 1.286,8 | **2,1 M** |
+| 15 | 2 | 1.281,7 M | 1.275,7 – 1.287,6 | 8,4 M |
+| 20 | 1 | 1.283,1 M | – | – |
+| 30 | 1 | 1.279,3 M | – | – |
+
+Con 5 semillas el resultado depende de cuáles toquen: 20 M entre el mejor y el
+peor grupo. Con 10 el desvío cae a 2 M y la media sube 7,6 M. De 10 en adelante no
+mejora nada: 15, 20 y 30 quedan dentro del ruido de 10.
+
+El tiempo, medido con el pipeline completo sobre 202006 en `pipeline-vm`: **214 s
+con 5 semillas, 370 s con 10, 693 s con 20**. Son unos 32 s por semilla más unos
+50 s fijos. El criterio que fijamos es que el peor caso medido quede bajo 720 s
+(el 80% de los 900): 20 semillas apenas entran y no ganan nada, 10 dejan más de la
+mitad del reloj libre.
+
+### 17.2 Rondas: 500, ahora medido
+
+Media de los tres grupos de 10 semillas:
+
+| árboles | ganancia | envíos (5 meses) | AUC |
+|---|---|---|---|
+| 100 | 1.258,8 M | 21.907 | 0,9111 |
+| 200 | 1.258,6 M | 23.379 | **0,9123** |
+| 300 | 1.271,6 M | 22.681 | 0,9115 |
+| 400 | 1.278,0 M | 21.795 | 0,9107 |
+| **500** | **1.285,0 M** | 20.846 | 0,9101 |
+| 600 | 1.283,8 M | 19.916 | 0,9096 |
+| 700 | 1.271,0 M | 18.981 | 0,9091 |
+| 800 | 1.266,1 M | 18.067 | 0,9089 |
+| 1.000 | 1.257,0 M | 16.359 | 0,9082 |
+
+El número puesto a dedo resultó ser el pico. Dos cosas para leer:
+
+- **El AUC y la ganancia no eligen lo mismo.** El AUC tiene su máximo en 200
+  árboles; la ganancia, en 500. El AUC mide el orden de toda la cartera, y lo que
+  paga es el orden y la calibración alrededor del 2,5%. Es lo mismo que se vio con
+  Optuna (§13): elegir por AUC hubiera dejado 26 M sobre la mesa.
+- **Con más árboles el modelo manda cada vez menos** (de 20.846 a 16.359 envíos) y
+  gana menos. Sobreajusta: las probabilidades se vuelven más extremas y cada vez
+  menos clientes pasan el umbral.
+
+### 17.3 BAJA+1 como positivo: gana poco, y sólo de una manera
+
+Se entrenó el mismo modelo con BAJA+1 como positivo con peso 0,2 y 0,5 (BAJA+2
+sigue pesando 1). Hay dos formas de usarlo:
+
+- **corte propio:** el modelo con BAJA+1 decide a quién y cuántos, con el 2,5%;
+- **con la cantidad de la base:** el modelo base decide *cuántos* (su corte
+  deducido) y el de BAJA+1 decide *a quiénes* (los primeros de su ranking).
+
+Diferencia contra la base con las mismas semillas, en cuatro pares de grupos de 5:
+
+| | corte propio | con la cantidad de la base |
+|---|---|---|
+| peso 0,5 | **−28,4 M** (los 4 pares pierden; manda 32.800 en vez de 20.900) | +16,8 M (desvío 15,0) |
+| peso 0,2 | +5,4 M (2 pares ganan, 2 empatan o pierden) | **+17,3 M** (los 4 pares ganan, desvío 8,4) |
+
+Con corte propio no sirve: BAJA+1 infla la probabilidad (el modelo aprende que
+"está por irse" vale algo), y el umbral, que está deducido para la probabilidad
+de BAJA+2, deja pasar a demasiados. Es lo que ya decía la decisión 12: el objetivo
+limpio es el que habilita el umbral deducido.
+
+Con la cantidad de la base sí aparece algo: BAJA+1 **ordena** mejor a los que
+están cerca del corte. Pero los +17,3 M no son una comparación justa: la variante
+usa diez entrenamientos (cinco de la base para decidir cuántos y cinco con BAJA+1
+para ordenar) y la base, cinco. Contra la base con 10 semillas, que cuesta lo
+mismo:
+
+| | entrenamientos | ganancia |
+|---|---|---|
+| base, 10 semillas | 10 | 1.285,0 M |
+| 5 base + 5 BAJA+1 peso 0,2 | 10 | 1.293,4 M |
+
+**+8,4 M en cinco meses: 0,7%, unos 1,7 M por mes.** Está por encima del ruido de
+los grupos de 10 (2 M), pero es chico, viene de un solo año y de comparar medias
+(no hay pares para esta comparación).
+
+**No se adopta para el jueves** (decisión 33). Usarlo significa dos modelos por
+corrida, un E2 entrenado de otra forma y un reporte que lo muestre, a dos días de
+una entrega en vivo, por una mejora que en 2020 sería invisible al lado de la
+variación entre meses (de 23 M a 250 M). Queda como el siguiente paso: correr la
+variante sobre 202001–202006 y ver si el 0,7% de 2019 se sostiene en un año con
+quiebre.
+
+### 17.4 El ensayo de 2020 con la configuración nueva
+
+Con E2 reentrenado (10 semillas, mismo train 201907–201909 y mismo mes de corte
+201910) se rehízo el ensayo general en una copia de `pipeline-vm`: 202001 a 202006
+encadenados, como el jueves.
+
+**Tiempos: 361 a 382 s por mes** (antes, con 5 semillas, 180–216 s). El peor queda
+en 42% del límite. E2 tardó 334 s en entrenarse, una sola vez.
+
+**E2 cambió su k congelado: 4.327 → 3.667.** El k sale de la curva de un solo mes
+(201910) y con otro ensamble la curva tiene el pico en otro lado: es la misma
+fragilidad de copiar un k que la decisión 10 ya documentó.
+
+| mes | E1 antes | E1 ahora | E2 antes | E2 ahora |
+|---|---|---|---|---|
+| 202001 | 246,5 | 244,1 | 249,5 | 258,9 |
+| 202002 | 22,8 | 27,0 | 25,1 | 36,7 |
+| 202003 | 135,7 | 134,6 | 141,7 | 150,0 |
+| 202004 | 172,5 | 172,7 | 168,1 | 164,3 |
+| **total** | 577,5 | **578,4** | 584,4 | **609,9** |
+
+E1 queda igual (+0,9 M). E2 gana 25 M más, casi todo por mandar menos: en 2020 la
+tasa de baja cayó, y un k más chico acierta de casualidad lo que el año pedía.
+
+**La regla de campeona ahora se mueve, y el veto la frena.** Con estas
+ganancias E2 le saca +9,0% a E1 en los meses cerrados y **es coronada en 202005**
+(antes la ventaja era de 2–3% y el margen del 5% la filtraba, §14.2). En 202006 la
+probabilidad media de E2 es **4,1 veces su propia historia** y el veto la saca: la
+campeona vuelve a E1, que ese mes gana 172,7 M contra 164,3 M de E2. Es el camino
+que la decisión 20 estaba diseñada para cubrir, ejercitado de punta a punta.
+
+**Batería de archivos rotos: 12 de 12 casos bien** con la configuración nueva.
+
+### Para el jueves
+
+- **10 semillas, 500 rondas.** E2 se reentrena (k pasa de 4.327 a 3.667) con las mismas 10 para que E1 y E2
+  sigan siendo comparables (`tools/entrenar_e2.py --si`; el modelo de 5 queda
+  guardado aparte).
+- Si preguntan *"¿cómo eligieron las semillas y los árboles?"*: medidos en 2019,
+  con grupos que no comparten semillas; 10 es donde deja de depender de la suerte
+  y 500 es el pico de ganancia, no de AUC.
+- Si preguntan por BAJA+1: probado con dos pesos y dos formas de usarlo. La única
+  que gana lo hace por 0,7% en 2019; no lo adoptamos a dos días porque cambia la
+  estructura del modelo por una diferencia que no se distingue en 2020.

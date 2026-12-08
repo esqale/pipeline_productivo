@@ -28,9 +28,12 @@ COSTO_ESTIMULO = 27_500
 UMBRAL = COSTO_ESTIMULO / (GANANCIA_ACIERTO + COSTO_ESTIMULO)   # 0,025
 
 # --- Modelado (ver docs/hallazgos.md y DECISIONES.md 9, 12, 14) -----------------
-SEMILLAS = (800011, 800029, 800053, 800077, 800101)   # el ensamble promedia estas
+# El ensamble promedia estas. 10 y no 5: con 5 la ganancia depende de cuáles toquen
+# (±7 M entre grupos), con 10 eso cae a ±2 M; 20 o 30 no suman (hallazgos §17).
+SEMILLAS = (800011, 800029, 800053, 800077, 800101,
+            800113, 800131, 800159, 800173, 800189)
 RETENCION = 0.2            # fracción de negativos que sobrevive al undersampling
-RONDAS = 500               # provisorio: pendiente la curva de rondas
+RONDAS = 500               # medido: el pico de la curva de ganancia (hallazgos §17)
 VENTANA_TRAIN = (5, 4, 3)  # meses hacia atrás: [M-5, M-4, M-3], los últimos etiquetados
 MESES_HISTORIA_FE = 9      # historia que necesita el FE para lags y ventanas de 3
 

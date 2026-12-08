@@ -39,7 +39,7 @@ Es el camino crítico: sin esto no hay jueves.
 | 1.2 | En la VM: `git pull` y `uv sync` | — | ✅ |
 | 1.3 | Correr 202001 a 202006 en orden, desde `~/stash2020`, y anotar los tiempos de cada mes | 1.1, 1.2 | ✅ 07/12, ingesta vieja: 317, 181, 180, 185, 188, 188 s (Manuel: 379, 245, 230, 202, 198, 216) |
 | 1.4 | Revisar el reporte y las salidas contra el ensayo de Manuel (`hallazgos.md` §14): misma campeona, ganancias parecidas | 1.3 | ✅ Ganancias de 202001–202004 **idénticas al peso** a las de Manuel, misma campeona (E1) los seis meses, E2 vetada en 202006 |
-| 1.5 | Medir la VM recién prendida contra la VM quieta (el efecto `apt` de `hallazgos.md` §16) | 1.3 | ⬜ |
+| 1.5 | Medir la VM recién prendida contra la VM quieta (el efecto `apt` de `hallazgos.md` §16) | 1.3 | ✅ 08/12: 214 s recién prendida, 211 s quieta (5 semillas). Hoy no hubo efecto, igual se prende 10 min antes |
 
 ### 2. Que funcione en manos de los tres (martes 8)
 
@@ -61,6 +61,9 @@ Se hacen en la laptop, con commit y push; nunca en la VM. Cada una tiene que pas
 | 3.4 | Medir `delta_log` (nuestro experimento de inflación) contra el FE de Manuel en el banco de 2019 (`tools/lab2019.py`). Solo se cambia el FE si gana con margen | — | ⬜ |
 | 3.5 | Agregar `optuna` y `scikit-learn` a `pyproject.toml` para poder reproducir los experimentos (el pipeline no las usa) | — | ⬜ |
 | 3.6 | Limitar el SSH del firewall a nuestras IPs (hoy el puerto 22 está abierto; entra solo quien tenga clave) | — | ⬜ |
+| 3.7 | Medir cuántas semillas y cuántas rondas (`tools/lab_recetas.py`, 30 semillas en 2019) | — | ✅ 08/12: 10 semillas y 500 rondas (DECISIONES 31 y 32). E2 reentrenado con las mismas 10 |
+| 3.8 | BAJA+1 como positivo, controlado (pesos 0,2 y 0,5) | 3.7 | ✅ 08/12: sólo gana usado para ordenar, +0,7% en 2019. No entra para el jueves (DECISIONES 33) |
+| 3.9 | *Después del jueves:* correr la variante de BAJA+1 sobre 202001–202006 | 3.8 | ⬜ |
 
 ### 4. Compañeros y participación (cuando haya un rato)
 
