@@ -157,7 +157,7 @@ table.t td.v{font-family:var(--mono);white-space:nowrap}
     <div class="num"><b>03 · Features</b><span>~35 s</span></div>
     <div class="box k-b"><h4>Arma ~1.280 variables sobre 9 meses de historia</h4>
       <p>Por cada columna: lag 1 y 2, deltas, promedio / mín / máx de 3 meses y razones contra ellos. Los lags son por <b>mes calendario</b> (se completa la grilla cliente × mes), así un mes faltante no corre los valores. Las variables nunca ven la clase.</p></div>
-    <div class="out">features en memoria<br><span class="muted">M-8 … M (lo que piden E1 y E2)</span></div>
+    <div class="out">features en memoria<br><span class="muted">lee M-8 … M; usa desde M-7 (cada variable mira hasta 2 meses atrás y E1 entrena desde M-5)</span></div>
   </div>
 
   <div class="step">
@@ -324,7 +324,7 @@ function dibujar(){
    {n:"E2 · se entrenó una vez", c:v=>[201907,201908,201909].includes(v)?"tr":v===201910?"va":""},
    {n:"E2 · historia que necesita", c:v=>{const i=idx(v);return i>=mi-2&&i<mi?"fe":""}},
    {n:"E2 · puntúa", c:v=>v===M?"sc":""},
-   {n:"E1 · historia que necesita", c:v=>{const i=idx(v);return i>=mi-8&&i<mi?"fe":""}},
+   {n:"E1 · historia que necesita", c:v=>{const i=idx(v);return i>=mi-7&&i<mi?"fe":""}},
    {n:"E1 · entrena", c:v=>{const i=idx(v);return i>=mi-5&&i<=mi-3?"tr":""}},
    {n:"E1 · puntúa", c:v=>v===M?"sc":""},
    {n:`Paso 06 cierra ${meses[mi-2]}`, c:v=>idx(v)===mi-2?"ci":""},
