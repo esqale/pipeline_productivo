@@ -1166,12 +1166,36 @@ guardadas en `modelos/e2_estatico/meta.json`, así que E1 ensambla diez y E2 cin
 parte de la ventaja de E1 pasa a ser del ensamble y no de la estrategia. Se arregla
 reentrenando E2 una vez, offline.
 
-**Sí se calló el falso positivo de `Finiciomora`**, el pendiente de la §8, pero en
-`paso04` y no en `fe.py`. El síntoma es una alerta que miente, no un modelo que anda
-mal: antes de medir el PSI, a las fechas crudas se les resta la moda del mes, así se
-compara la forma de la distribución y no el avance del calendario. El modelo queda
-**idéntico**. Reproducido con datos sintéticos: PSI 12,26 crudo, **0,00** centrado, y
-un mes roto a propósito sigue dando 1,71, muy arriba del umbral de 0,25.
+**Sí se le bajó el volumen al falso positivo de `Finiciomora`**, el pendiente de la
+§8, pero en `paso04` y no en `fe.py`. El síntoma es una alerta que miente, no un
+modelo que anda mal: antes de medir el PSI, a las fechas crudas se les resta la moda
+del mes, así se compara la forma de la distribución y no el avance del calendario. El
+modelo queda **idéntico**.
+
+Con datos sintéticos el arreglo es perfecto: PSI 12,26 crudo, 0,00 centrado. Con los
+datos de verdad no, y conviene tenerlo escrito:
+
+| | | PSI crudo | PSI centrado | |
+|---|---|---|---|---|
+| `Visa_Finiciomora` | 202003→202004 | 12,13 | **1,69** | 7 veces menos |
+| `Master_Finiciomora` | 202003→202004 | 7,63 | **0,36** | 21 veces menos, ya no alerta |
+| `Visa_Finiciomora` | 202004→202005 | 3,25 | 1,78 | 2 veces menos |
+| `Master_Finiciomora` | 202004→202005 | 0,90 | 0,33 | 3 veces menos |
+| `Visa_Finiciomora` | 202005→202006 | 2,61 | **4,07** | **sube** |
+| `Master_Finiciomora` | 202005→202006 | 1,61 | 1,44 | igual |
+
+En los dos meses normales funciona: baja 7 y 21 veces, y es exactamente el caso que la
+§8 venía reclamando. **En 202006 sube**, y la explicación importa: junio de 2020 es el
+mes roto —`mpasivos_margen` y `mcuentas_saldo` dan PSI de 12,43, y es el mes donde otro
+grupo encontró 43 columnas enteras en cero—, así que ahí la moda misma se corrió de
+forma anómala y restarla mete un corrimiento en vez de sacarlo.
+
+Visto de cerca eso no es malo, pero tampoco es un diseño: es lo que pasó. El efecto
+neto es que la alerta dejó de seguir al calendario y empezó a seguir a los datos:
+calla cuando lo único que se movió es la fecha, y grita más fuerte cuando el mes está
+realmente roto. Lo que **no** hace es apagar la alerta: `Visa_Finiciomora` sigue arriba
+de 0,25 en los tres pares. Lo que cambió es que dejó de encabezar el ranking y tapar a
+las demás.
 
 ### Para el jueves
 
