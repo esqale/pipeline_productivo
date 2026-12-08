@@ -66,7 +66,9 @@ RECETAS = {
     "base":     dict(feats=VIEJO, peso_baja1=None, n_sem=20),
     "v2":       dict(feats=NUEVO, peso_baja1=None, n_sem=20),
     "v2_b1w02": dict(feats=NUEVO, peso_baja1=0.2, n_sem=5),
-    "v2_b1w05": dict(feats=NUEVO, peso_baja1=0.5, n_sem=5),
+    # 20 semillas y no 5: con 5 el +25,3 M quedaba medido contra UN grupo de
+    # base, que resulto ser el peor de cuatro. Ver tools/confirmar_baja1.py.
+    "v2_b1w05": dict(feats=NUEVO, peso_baja1=0.5, n_sem=20),
 }
 
 CORTES_ENSAMBLE = (1, 5, 10, 20)
