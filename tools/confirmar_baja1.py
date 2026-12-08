@@ -73,6 +73,10 @@ def ks_de(receta, semillas):
 
 def main():
     M = lambda x: f"{x/1e6:,.1f}"                                        # noqa: E731
+    # Con signo. Hace falta aparte porque M() ya devuelve texto, y pedirle
+    # ">+12" a un string es un ValueError: el signo se decide al formatear el
+    # numero, no despues. Eso fue lo que corto la corrida del 8/12.
+    S = lambda x: f"{x/1e6:+,.1f}"                                       # noqa: E731
     reta = "v2_b1w05"
 
     print("=" * 76)
@@ -88,7 +92,7 @@ def main():
         w_propio, w_igual, w_env, w_ac, w_auc = totales(reta, g, kb)
         d1, d2 = w_propio - b_propio, w_igual - b_propio
         difs_propio.append(d1); difs_igual.append(d2)
-        print(f"{i:<8} {M(b_propio):>12} {M(w_propio):>12} {M(d1):>+12} {M(d2):>+14} "
+        print(f"{i:<8} {M(b_propio):>12} {M(w_propio):>12} {S(d1):>12} {S(d2):>14} "
               f"{f'{b_env} -> {w_env}':>16} {f'{b_auc:.4f}->{w_auc:.4f}':>15}")
 
     for nombre, d in [("AL CORTE PROPIO", difs_propio), ("A IGUAL ENVIOS", difs_igual)]:
