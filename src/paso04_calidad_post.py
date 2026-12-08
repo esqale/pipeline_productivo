@@ -40,6 +40,35 @@ TOP = 30
 PSI_AVISO, PSI_FUERTE = 0.10, 0.25
 MAX_VACIAS = 0.5          # corta si se vacia mas de esta fraccion de las variables top
 
+# Fechas del resumen de tarjeta que entran CRUDAS al modelo. No son magnitudes:
+# son un dia del calendario, asi que de un mes al siguiente la distribucion
+# entera se corre unos 30 lugares y el PSI estalla sin que haya pasado nada
+# (12,1 y 7,6 en 202004; Visa_Finiciomora en rojo todos los meses del ensayo).
+# Una alerta que suena siempre acostumbra a no mirar las alertas.
+#
+# El arreglo va aca y no en el feature engineering: el sintoma es una alerta
+# que miente, no un modelo que anda mal. El modelo queda identico.
+FECHAS_CRUDAS = ("Finiciomora", "Fvencimiento", "fechaalta", "fultimo_cierre")
+
+
+def es_fecha_cruda(c: str) -> bool:
+    return any(k in c for k in FECHAS_CRUDAS)
+
+
+def contra_la_moda(x: np.ndarray) -> np.ndarray:
+    """Resta la fecha del cliente tipico del mes: deja 'cuantos dias contra el resto'.
+
+    Lo que importa vigilar no es si el calendario avanzo --avanza siempre-- sino
+    si la FORMA de la distribucion cambio. Restar la moda saca el corrimiento
+    comun y deja eso. Si el mes llega roto de verdad, el cambio de forma sigue
+    apareciendo (en 202006 el PSI de Visa_Finiciomora sube de 2,61 a 4,07).
+    """
+    finitos = x[np.isfinite(x)]
+    if finitos.size == 0:
+        return x
+    valores, cuentas = np.unique(finitos, return_counts=True)
+    return x - valores[np.argmax(cuentas)]
+
 
 def psi(ref: np.ndarray, hoy: np.ndarray, cortes: int = 10) -> float:
     """Population Stability Index entre dos meses, con los cortes del mes de referencia."""
@@ -95,8 +124,10 @@ def run(ctx: config.Contexto) -> None:
     for c in top:
         a = ctx.feats.loc[ayer, c].to_numpy(dtype="float64", na_value=np.nan)
         b = ctx.feats.loc[hoy, c].to_numpy(dtype="float64", na_value=np.nan)
+        na = float(np.isnan(b).mean())       # sobre el dato crudo, no sobre el centrado
+        if es_fecha_cruda(c):
+            a, b = contra_la_moda(a), contra_la_moda(b)
         v = psi(a, b)
-        na = float(np.isnan(b).mean())
         filas.append({"periodo": ctx.periodo, "paso": "04_post", "chequeo": f"psi:{c}",
                       "valor": v, "detalle": f"missing={na:.3f}"})
         if na >= 1.0:
@@ -115,8 +146,11 @@ def run(ctx: config.Contexto) -> None:
             f"El modelo puntua igual, con menos informacion. Suele pasar cuando la columna "
             f"origen llega apagada varios meses seguidos.")
 
-    for c, v in sorted(movidas, key=lambda x: -x[1])[:8]:
-        ctx.alertas.append(f"PSI alto en '{c}': {v:.2f} contra {anterior} (umbral {PSI_FUERTE}).")
+    if movidas:
+        # una sola alerta: con el mes roto fueron 8 lineas casi iguales que tapaban al resto
+        lista = ", ".join(f"{c} ({v:.2f})" for c, v in sorted(movidas, key=lambda x: -x[1])[:8])
+        ctx.alertas.append(f"PSI alto en {len(movidas)} de las {len(top)} variables importantes contra "
+                           f"{anterior} (umbral {PSI_FUERTE}): {lista}" + (" ..." if len(movidas) > 8 else "") + ".")
 
     psis = [f["valor"] for f in filas if np.isfinite(f["valor"])]
     ctx.resumen["psi_mediano"] = float(np.median(psis)) if psis else float("nan")

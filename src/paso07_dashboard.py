@@ -48,21 +48,49 @@ def _registrar(con, ctx) -> None:
         int(ctx.resumen.get("clientes_del_mes", 0)), int(ctx.resumen.get("variables", 0)),
         float(sum(ctx.tiempos.values())), len(ctx.alertas)])
     guardar_mes(con, ctx.periodo, ctx.alertas, ctx.tiempos,
-                resumen_entrada(ctx.periodo, ctx.resumen.get("valores_no_numericos")))
+                resumen_entrada(ctx.periodo, ctx.resumen.get("valores_no_numericos")),
+                configuracion())
 
 
-def guardar_mes(con, periodo, alertas, tiempos, entrada) -> None:
-    """Alertas, tiempos y resumen de entrada del mes, para que el reporte los tenga TODOS."""
+def configuracion() -> dict:
+    """Con qué corrió el mes: semillas, rondas, el E2 guardado y la versión del código.
+
+    Se guarda por mes porque cambia: si se suben las semillas a mitad de camino,
+    los meses viejos tienen que seguir diciendo con cuántas corrieron.
+    """
+    import subprocess
+    out = {"semillas": len(config.SEMILLAS), "rondas": config.RONDAS, "e2": None, "codigo": None}
+    meta = config.MODELOS / "e2_estatico" / "meta.json"
+    if meta.exists():
+        m = json.loads(meta.read_text())
+        out["e2"] = {"semillas": len(m["semillas"]), "rondas": m.get("rondas", 500),
+                     "train": m.get("train"), "k": m.get("k")}
+    try:
+        git = lambda *a: subprocess.run(["git", *a], cwd=config.RAIZ, capture_output=True,   # noqa: E731
+                                        text=True, timeout=5).stdout.strip()
+        h = git("rev-parse", "--short", "HEAD")
+        if h:
+            out["codigo"] = h + (" con cambios sin commitear" if git("status", "--porcelain", "--", "src", "run.py") else "")
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return out
+
+
+def guardar_mes(con, periodo, alertas, tiempos, entrada, conf=None) -> None:
+    """Alertas, tiempos, resumen de entrada y configuración del mes, para que el reporte los tenga TODOS."""
     con.sql("CREATE TABLE IF NOT EXISTS alertas (periodo INTEGER, texto VARCHAR)")
     con.sql("CREATE TABLE IF NOT EXISTS tiempos (periodo INTEGER, paso VARCHAR, segundos DOUBLE)")
     con.sql("CREATE TABLE IF NOT EXISTS entrada (periodo INTEGER, datos VARCHAR)")
-    for t in ("alertas", "tiempos", "entrada"):
+    con.sql("CREATE TABLE IF NOT EXISTS configuracion (periodo INTEGER, datos VARCHAR)")
+    for t in ("alertas", "tiempos", "entrada") + (("configuracion",) if conf else ()):
         con.sql(f"DELETE FROM {t} WHERE periodo = {periodo}")
     for a in alertas:
         con.sql("INSERT INTO alertas VALUES (?, ?)", params=[periodo, a])
     for paso, s in tiempos.items():
         con.sql("INSERT INTO tiempos VALUES (?, ?, ?)", params=[periodo, paso, float(s)])
     con.sql("INSERT INTO entrada VALUES (?, ?)", params=[periodo, json.dumps(entrada)])
+    if conf:
+        con.sql("INSERT INTO configuracion VALUES (?, ?)", params=[periodo, json.dumps(conf)])
 
 
 def resumen_entrada(periodo: int, rotos=None) -> dict:
@@ -156,6 +184,7 @@ def armar_datos(con) -> dict:
     entrada = _leer(con, "SELECT * FROM entrada")
     psi = _leer(con, "SELECT periodo, replace(chequeo, 'psi:', '') AS var, valor FROM calidad "
                      "WHERE paso = '04_post' AND chequeo LIKE 'psi:%'")
+    conf = _leer(con, "SELECT * FROM configuracion")
 
     meses = {}
     for c in corridas.itertuples():
@@ -190,7 +219,9 @@ def armar_datos(con) -> dict:
         ent = entrada[entrada.periodo == p] if not entrada.empty else entrada
         ti = tiempos[tiempos.periodo == p] if not tiempos.empty else tiempos
         ps = psi[psi.periodo == p] if not psi.empty else psi
+        cf = conf[conf.periodo == p] if not conf.empty else conf
         meses[p] = {
+            "configuracion": json.loads(cf.datos.iloc[0]) if not cf.empty else None,
             "campeon": c.campeon, "motivo": c.motivo, "clientes": int(c.clientes),
             "segundos": round(float(c.segundos), 1), "estrategias": est, "cierre": cierre,
             "cierra_con": config.menos(p, -2),
