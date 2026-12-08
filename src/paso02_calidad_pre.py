@@ -16,6 +16,12 @@ Que solo avisa (alerta, la corrida sigue):
   - aparecieron columnas nuevas
   - la cantidad de clientes cambio mucho contra el mes anterior
   - una columna paso a estar mucho mas vacia que el mes pasado
+  - columnas que llegaron apagadas: el mismo valor (0, vacio) para casi todos
+    los clientes, cuando el mes pasado variaban. No es un nulo, asi que el
+    chequeo de vacios no lo ve. Va UNA sola alerta para todas, con las que
+    pesan en el modelo primero: en 202006 fueron decenas de columnas, y una
+    linea por columna no la lee nadie. No corta: el modelo puntua igual con
+    esas columnas en cero (DECISIONES 30).
   - hay infinitos
 
 La diferencia no es cosmetica: cortar es caro, y una alerta que nadie mira es
@@ -35,6 +41,45 @@ log = logging.getLogger("pipeline")
 
 SALTO_FILAS = 0.15        # +-15% de clientes contra el mes anterior
 SALTO_MISSING = 0.20      # una columna que se vacia 20 puntos mas que el mes pasado
+# Apagada: un solo valor (contando el vacio) cubre al 99,9% de los clientes, y
+# el mes pasado cubria a lo sumo el 99%. La segunda condicion es la que importa:
+# hay columnas que son casi todo cero siempre (productos que casi nadie tiene) y
+# esas no cambiaron, no hay nada que avisar.
+APAGADA_HOY, APAGADA_AYER = 0.999, 0.99
+
+
+def dominante(col: pd.Series) -> float:
+    """Fraccion de filas que tiene el valor mas comun, contando el vacio como un valor."""
+    if col.empty:
+        return 0.0
+    return float(col.value_counts(dropna=False, normalize=True).iloc[0])
+
+
+def base_de(variable: str, base: list) -> str:
+    """Columna original de la que sale una variable del FE ('mpayroll_lag1' -> 'mpayroll').
+
+    Gana el nombre mas largo, para no confundir 'mcuenta_corriente' con
+    'mcuenta_corriente_adicional'.
+    """
+    candidatas = [c for c in base if variable == c or variable.startswith(c + "_")]
+    return max(candidatas, key=len) if candidatas else None
+
+
+def apagadas(actual: pd.DataFrame, anterior: pd.DataFrame, comunes: list) -> list:
+    claves = ("numero_de_cliente", "foto_mes")
+    return [c for c in comunes if c not in claves
+            and dominante(actual[c]) >= APAGADA_HOY and dominante(anterior[c]) <= APAGADA_AYER]
+
+
+def importantes(base: list) -> list:
+    """Columnas originales de las que salen las variables top del modelo, en orden."""
+    from .paso04_calidad_post import variables_top
+    orden = []
+    for v in variables_top():
+        b = base_de(v, base)
+        if b and b not in orden:
+            orden.append(b)
+    return orden
 
 
 def _guardar(periodo, chequeos):
@@ -131,6 +176,19 @@ def run(ctx: config.Contexto) -> None:
                            f"(+{d:.0%}).")
     chequeos.append({"periodo": ctx.periodo, "paso": "02_pre", "chequeo": "columnas_mas_vacias",
                      "valor": float(len(empeoraron)), "detalle": ", ".join(map(str, empeoraron.index[:10]))})
+
+    off = apagadas(actual, anterior, comunes)
+    if off:
+        top = [c for c in importantes(comunes) if c in off]
+        resto = [c for c in off if c not in top]
+        texto = f"{len(off)} columnas llegaron apagadas (un mismo valor para casi todos los clientes)"
+        if top:
+            texto += f"; {len(top)} alimentan variables importantes del modelo: {top[:8]}"
+        if resto:
+            texto += f". Otras: {resto[:8]}" + (" ..." if len(resto) > 8 else "")
+        ctx.alertas.append(texto + ". El modelo puntua igual, con menos informacion.")
+    chequeos.append({"periodo": ctx.periodo, "paso": "02_pre", "chequeo": "columnas_apagadas",
+                     "valor": float(len(off)), "detalle": ", ".join(off[:20])})
 
     num = actual.select_dtypes(include=[np.number])
     infinitos = int(np.isinf(num.to_numpy(dtype="float64", na_value=0.0)).sum())

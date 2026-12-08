@@ -58,8 +58,8 @@ def psi(ref: np.ndarray, hoy: np.ndarray, cortes: int = 10) -> float:
     return float(np.sum((b - a) * np.log(b / a)))
 
 
-def variables_top(cols: list) -> list:
-    """Las mas importantes segun el modelo estatico ya guardado."""
+def variables_top(cols: list = None) -> list:
+    """Las mas importantes segun el modelo estatico ya guardado (sin `cols`, todas las top)."""
     meta = config.MODELOS / "e2_estatico" / "meta.json"
     if not meta.exists():
         return []
@@ -67,7 +67,7 @@ def variables_top(cols: list) -> list:
     info = json.loads(meta.read_text())
     m = lgb.Booster(model_file=str(config.MODELOS / "e2_estatico" / f"{info['semillas'][0]}.txt"))
     imp = pd.Series(m.feature_importance("gain"), index=m.feature_name())
-    return [c for c in imp.sort_values(ascending=False).index[:TOP] if c in cols]
+    return [c for c in imp.sort_values(ascending=False).index[:TOP] if cols is None or c in cols]
 
 
 def run(ctx: config.Contexto) -> None:
