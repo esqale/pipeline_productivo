@@ -53,7 +53,7 @@ Para probarlo: un script que "rompe" archivos a propósito (meses salteados, col
 
 Al menos 2 corren siempre. Una sola manda la recomendación.
 
-**Base:** E1 + E2 (nuestro experimento de inflación) son obligatorias. Se suman **2–3 estrategias de los experimentos de los compañeros**, a elegir después del relevamiento en `experimentos_companeros.md`. E3 y E4 son ideas propias: entran si llegamos.
+**Base:** E1 + E2 (nuestro experimento de inflación) son obligatorias. E3 y E4 son ideas propias: entran si llegamos. Lo que se terminó probando, y qué se adoptó, está en [estrategias_probadas.md](estrategias_probadas.md).
 
 | # | Estrategia | Idea | Por qué |
 |---|---|---|---|
@@ -62,7 +62,6 @@ Al menos 2 corren siempre. Una sola manda la recomendación.
 | E3 | **Dinámico** | Mismos hiperparámetros; se reentrena cada mes con ventana móvil de los últimos meses con target, undersampleando a los que continúan | Se adapta a la historia reciente. Hay que medir el tiempo |
 | E4 | **La película** | Features del historial de scores del cliente: score del mes anterior, tendencia, meses seguidos en el top | Usa la película en vez de la foto. Un cliente que siempre aparece como baja y no se va es un dato |
 | — | Especialistas (opcional) | 2 modelos por segmento (por ejemplo, antigüedad corta vs. larga) | Sugerencia del profe |
-| — | De los compañeros | Revisar los experimentos de los otros grupos | Exploración + participación en Zulip |
 
 **Cuál decide: campeón–retador.** Uno manda la recomendación y los otros corren en paralelo. El campeón cambia con una regla explícita sobre la ganancia realizada con retraso (por ejemplo, si un retador le gana 2 meses seguidos). La regla y los cambios quedan en el reporte.
 

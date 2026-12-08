@@ -39,9 +39,9 @@ Pendiente de la cátedra: fecha límite y usuarios con acceso al repo de GitHub 
 
 - **Tiempo:** que cada mes entre en los 15 minutos.
 - **Industrialización:** que los tres seamos owners de cada paso y sepamos qué hace.
-- **Cantidad de estrategias:** revisar las estrategias de los otros grupos (y preguntar en Zulip, en cada experimento: suma puntos de participación).
+- **Cantidad de estrategias** probadas, y participación en Zulip.
 - **Score** obtenido en los meses.
-- **Exploración:** el modelo base + lo distinto que agreguemos para mejorar el score (distinto a lo de los compañeros).
+- **Exploración:** el modelo base + lo distinto que agreguemos para mejorar el score.
 - **Dash.**
 
 ## Comentarios del profe
@@ -66,7 +66,7 @@ Pendiente de la cátedra: fecha límite y usuarios con acceso al repo de GitHub 
 
 - Todo lo de los experimentos colaborativos.
 - **Modelo estático**: entrenado hasta 201910, se le meten los meses y predice. Como no ve la historia reciente, sirve para mostrar cómo se degrada.
-- Generar otro modelo: el problema es el tiempo. Con los hiperparámetros ya fijos, ¿se puede reentrenar en 15 min? ¿Sampleo? (ver los experimentos de los compañeros).
+- Generar otro modelo: el problema es el tiempo. Con los hiperparámetros ya fijos, ¿se puede reentrenar en 15 min? ¿Sampleo?
 - Entender **en qué falla** el modelo a medida que se suman meses. Se pueden tener 3 modelos.
 - ¿Sirve meter el **score de meses pasados como feature**?
 - Un cliente que siempre predecimos que se va (y no se fue), ¿no es un dato?

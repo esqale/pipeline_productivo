@@ -65,21 +65,20 @@ Se hacen en la laptop, con commit y push; nunca en la VM. Cada una tiene que pas
 | 3.8 | BAJA+1 como positivo, controlado (pesos 0,2 y 0,5) | 3.7 | ✅ 08/12: sólo gana usado para ordenar, +0,7% en 2019. No entra para el jueves (DECISIONES 33) |
 | 3.9 | *Después del jueves:* correr la variante de BAJA+1 sobre 202001–202006 | 3.8 | ⬜ |
 
-### 4. Compañeros y participación (cuando haya un rato)
+### 4. Estrategias y participación
 
 | # | Qué hay que hacer | Necesita | Estado |
 |---|---|---|---|
-| 4.1 | Relevar los experimentos de los compañeros (Zulip, #Experimentos - Lunes) en [experimentos_companeros.md](experimentos_companeros.md) | — | ⬜ |
-| 4.2 | Dejar preguntas en los hilos de esos experimentos (puntos de participación) | 4.1 | ⬜ |
-| 4.3 | *Opcional:* sumar una estrategia de un compañero como tercer retador. A esta altura, solo si es barata y entra en los 15 minutos | 4.1 | ⬜ |
+| 4.1 | Dejar en un solo lugar las estrategias probadas, con resultado y si se adoptaron: [estrategias_probadas.md](estrategias_probadas.md) | — | ✅ 08/12 |
+| 4.2 | Participación en Zulip (#Experimentos - Lunes) | — | ⬜ |
 
 ### 5. Cierre (miércoles 9)
 
 | # | Qué hay que hacer | Necesita | Estado |
 |---|---|---|---|
 | 5.1 | Simulacro completo con [EN_CLASE.md](EN_CLASE.md): VM apagada → prender → tablero → tres meses seguidos | 1–2 | ⬜ |
-| 5.2 | Dejar la VM lista: historia 2019 + 202001–202006, reporte cargado, `input/` vacío, **apagada** | 5.1 | ⬜ |
-| 5.3 | Poner al día [plan.md](plan.md) y [DAG.md](DAG.md) (todavía describen las estrategias y los pasos del esqueleto) | — | ⬜ |
+| 5.2 | Dejar la VM lista: historia 2019 + 202001–202006, reporte cargado, `input/` vacío, **apagada** | — | ✅ 08/12: `main` d02ceb9, E2 con 10 semillas (k = 3.667), 202001–202006 rehechos en 367–391 s por mes, `input/` vacío, apagada |
+| 5.3 | Poner al día [plan.md](plan.md) y [DAG.md](DAG.md) (todavía describen las estrategias y los pasos del esqueleto) | — | 🔄 El flujo actual, los dos modelos y los hiperparámetros quedaron en [pipeline.html](pipeline.html) (se abre con doble clic) |
 | 5.4 | Preparar respuestas para el examen: con qué meses se entrena, por qué dos estrategias, cómo se elige la campeona, qué está optimizado y qué no | — | ⬜ |
 
 ### 6. Jueves 10 y después

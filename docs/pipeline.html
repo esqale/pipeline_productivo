@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline de churn</title>
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#1d2329; --muted:#5d6670; --line:#d9d6cc;
+  --a:#2f6f9f; --a-soft:#e3eef7;      /* ingesta / datos */
+  --b:#7a5aa8; --b-soft:#eee7f7;      /* features */
+  --c:#2e8a5f; --c-soft:#e2f3ea;      /* modelos */
+  --d:#c0702a; --d-soft:#fbeedd;      /* resultados */
+  --red:#b8443a; --red-soft:#f8e3e0;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15181c; --panel:#1e2228; --ink:#e7e9ec; --muted:#9aa3ad; --line:#353b44;
+    --a:#6fa8d8; --a-soft:#1f2d3a; --b:#b49be0; --b-soft:#2b2438;
+    --c:#5fc492; --c-soft:#1c3128; --d:#e3a062; --d-soft:#3a2b1c; --red:#e57b70; --red-soft:#3b2220;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15181c; --panel:#1e2228; --ink:#e7e9ec; --muted:#9aa3ad; --line:#353b44;
+  --a:#6fa8d8; --a-soft:#1f2d3a; --b:#b49be0; --b-soft:#2b2438;
+  --c:#5fc492; --c-soft:#1c3128; --d:#e3a062; --d-soft:#3a2b1c; --red:#e57b70; --red-soft:#3b2220;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 80px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:21px;margin:48px 0 6px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:22px 0 8px}
+p.lead{color:var(--muted);margin:0 0 18px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--panel);padding:4px 10px;border-radius:999px;font-size:13px}
+nav a:hover{border-color:var(--a)}
+code{font-family:var(--mono);font-size:.9em;background:var(--a-soft);padding:1px 5px;border-radius:4px}
+.muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+
+/* --- flujo --- */
+.flow{display:grid;grid-template-columns:150px 1fr 1fr;gap:0 14px;align-items:stretch}
+.flow .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:4px 0}
+.step{position:relative;display:contents}
+.step .num{grid-column:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:10px 0}
+.step .num b{font-size:15px}
+.step .num span{font-size:12px;color:var(--muted)}
+.step .box{grid-column:2;margin:6px 0;border-radius:10px;padding:10px 12px;border:1.5px solid;position:relative}
+.step .out{grid-column:3;margin:6px 0;border-radius:10px;padding:10px 12px;border:1px dashed var(--line);font-size:13.5px;background:var(--panel)}
+.step .box::after{content:"";position:absolute;left:24px;bottom:-14px;width:2px;height:14px;background:var(--line)}
+.step.last .box::after{display:none}
+.k-a{background:var(--a-soft);border-color:var(--a)} .k-b{background:var(--b-soft);border-color:var(--b)}
+.k-c{background:var(--c-soft);border-color:var(--c)} .k-d{background:var(--d-soft);border-color:var(--d)}
+.box h4{margin:0 0 4px;font-size:15px}
+.box p{margin:0;font-size:13.5px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tag{font-size:11.5px;border-radius:5px;padding:1px 6px;border:1px solid}
+.tag.corta{color:var(--red);border-color:var(--red);background:var(--red-soft)}
+.tag.avisa{color:var(--d);border-color:var(--d);background:var(--d-soft)}
+@media (max-width:760px){
+  .flow{grid-template-columns:1fr}
+  .step .num,.step .box,.step .out{grid-column:1}
+  .step .num{padding:12px 0 0}
+  .flow .lbl{display:none}
+}
+
+/* --- DER --- */
+.der{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:860px){.der{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.der{grid-template-columns:1fr}}
+.ent{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.ent header{padding:7px 10px;font-weight:600;font-family:var(--mono);font-size:13.5px}
+.ent header small{display:block;font-family:inherit;font-weight:400;color:var(--muted);font-size:11.5px}
+.ent ul{list-style:none;margin:0;padding:6px 10px 9px}
+.ent li{font-family:var(--mono);font-size:12px;padding:1px 0;display:flex;justify-content:space-between;gap:8px}
+.ent li i{font-style:normal;color:var(--muted)}
+.ent li.pk{font-weight:700}
+.ent li.fk{color:var(--a)}
+.ent.f header{background:var(--a-soft)} .ent.m header{background:var(--c-soft)} .ent.r header{background:var(--d-soft)} .ent.q header{background:var(--b-soft)}
+.rels{margin-top:12px;font-size:13.5px}
+.rels li{margin:2px 0}
+
+/* --- timeline de meses --- */
+.tl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table.tl{border-collapse:separate;border-spacing:3px;font-size:11.5px;min-width:900px}
+table.tl th{font-weight:500;color:var(--muted);padding:2px 0;writing-mode:vertical-rl;transform:rotate(180deg);height:58px;font-family:var(--mono)}
+table.tl th.row,table.tl td.row{writing-mode:initial;transform:none;text-align:left;white-space:nowrap;padding:4px 8px;font-size:12.5px;color:var(--ink);height:auto;font-family:inherit}
+table.tl td{width:26px;height:26px;border-radius:5px;background:transparent;text-align:center;font-weight:600;color:#fff;font-size:10.5px}
+table.tl td.fe{background:var(--b-soft);border:1px solid var(--b)}
+table.tl td.tr{background:var(--c)} table.tl td.va{background:var(--d)} table.tl td.sc{background:var(--a)} table.tl td.ci{background:var(--red)}
+table.tl td.ye{background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px)}
+td.sep{width:6px;background:transparent}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 0;font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+
+/* --- tablas --- */
+table.t{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table.t th,table.t td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{background:var(--bg);font-weight:600;font-size:12.5px;color:var(--muted)}
+table.t td.v{font-family:var(--mono);white-space:nowrap}
+.t-wrap{overflow-x:auto}
+.pill{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;border:1px solid;white-space:nowrap}
+.p-med{color:var(--c);border-color:var(--c);background:var(--c-soft)}
+.p-ded{color:var(--a);border-color:var(--a);background:var(--a-soft)}
+.p-opt{color:var(--b);border-color:var(--b);background:var(--b-soft)}
+.p-fij{color:var(--muted);border-color:var(--line)}
+
+/* --- pasos de optuna --- */
+.chain{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:c}
+@media (max-width:760px){.chain{grid-template-columns:1fr 1fr}}
+.chain .card{position:relative;padding-top:30px;font-size:13.5px}
+.chain .card::before{counter-increment:c;content:counter(c);position:absolute;top:8px;left:12px;width:20px;height:20px;border-radius:50%;background:var(--b);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:700}
+.chain h4{margin:0 0 4px;font-size:14px}
+.big{font-size:26px;font-weight:700}
+.callout{border-left:4px solid var(--c);background:var(--c-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14px}
+.callout.warn{border-color:var(--d);background:var(--d-soft)}
+</style>
+</head>
+<body>
+<main>
+<h1>Pipeline de churn: cómo funciona</h1>
+<p class="lead">Desde que llega el csv de un mes nuevo hasta la recomendación y el reporte. Qué hace cada paso, qué guarda, cómo están hechos los dos modelos y de dónde sale cada hiperparámetro.</p>
+<nav>
+  <a href="#flujo">1 · Flujo</a><a href="#der">2 · Datos (DER)</a><a href="#modelos">3 · E1 y E2</a>
+  <a href="#campeona">4 · Campeona</a><a href="#hiper">5 · Hiperparámetros</a>
+</nav>
+
+<!-- ================================================================ -->
+<h2 id="flujo">1 · El flujo de un mes</h2>
+<p class="muted">Se corre con <code>uv run run.py 202007</code> (o desde el tablero, que llama a lo mismo). Siete pasos en orden; ~6 minutos por mes con 10 semillas, sobre un límite de 15. Si algo corta, el csv queda en <code>input/</code> y se puede corregir y reintentar.</p>
+
+<div class="flow">
+  <div class="lbl">Paso</div><div class="lbl">Qué hace</div><div class="lbl">Qué deja</div>
+
+  <div class="step">
+    <div class="num"><b>01 · Ingesta</b><span>~2 s</span></div>
+    <div class="box k-a"><h4>Lee <code>input/AAAAMM.csv</code></h4>
+      <p>Tipos fijos: ids a entero, todo lo demás a número con <code>TRY_CAST</code> (un valor roto queda vacío, no rompe la columna).</p>
+      <div class="tags"><span class="tag corta">ya procesado</span><span class="tag corta">falta el mes anterior</span><span class="tag corta">id no numérico</span><span class="tag avisa">valores no numéricos</span></div></div>
+    <div class="out"><code>datos/historia/AAAAMM.parquet</code><br><span class="muted">la historia crece un mes</span></div>
+  </div>
+
+  <div class="step">
+    <div class="num"><b>02 · Calidad pre</b><span>~3 s</span></div>
+    <div class="box k-a"><h4>Revisa el archivo crudo contra el mes anterior</h4>
+      <p>Antes de gastar minutos en variables: si el archivo está roto, mejor saberlo en el segundo 2.</p>
+      <div class="tags"><span class="tag corta">vacío</span><span class="tag corta">faltan columnas</span><span class="tag corta">clientes repetidos</span><span class="tag corta">trae la clase</span><span class="tag corta">foto_mes ≠ nombre</span><span class="tag avisa">columnas apagadas</span><span class="tag avisa">columnas nuevas</span><span class="tag avisa">salto de clientes</span><span class="tag avisa">infinitos</span></div></div>
+    <div class="out">tabla <code>calidad</code> (paso 02_pre)<br>alertas del mes</div>
+  </div>
+
+  <div class="step">
+    <div class="num"><b>03 · Features</b><span>~35 s</span></div>
+    <div class="box k-b"><h4>Arma ~1.280 variables sobre 9 meses de historia</h4>
+      <p>Por cada columna: lag 1 y 2, deltas, promedio / mín / máx de 3 meses y razones contra ellos. Los lags son por <b>mes calendario</b> (se completa la grilla cliente × mes), así un mes faltante no corre los valores. Las variables nunca ven la clase.</p></div>
+    <div class="out">features en memoria<br><span class="muted">M-8 … M (lo que piden E1 y E2)</span></div>
+  </div>
+
+  <div class="step">
+    <div class="num"><b>04 · Calidad post</b><span>~2 s</span></div>
+    <div class="box k-b"><h4>Drift (PSI) de las 30 variables que más pesan</h4>
+      <p>Compara la distribución de este mes contra la del anterior. Avisa si se corre (PSI &gt; 0,25). Las fechas crudas se centran en la moda para que el calendario no dispare falsas alarmas.</p>
+      <div class="tags"><span class="tag corta">más de la mitad de las top vacías</span><span class="tag avisa">PSI alto</span><span class="tag avisa">algunas top vacías</span></div></div>
+    <div class="out">tabla <code>calidad</code> (paso 04_post)</div>
+  </div>
+
+  <div class="step">
+    <div class="num"><b>05 · Score</b><span>~5 min</span></div>
+    <div class="box k-c"><h4>Entrena E1, puntúa con E1 y E2, elige campeona</h4>
+      <p>E1 se reentrena con [M-5, M-4, M-3]; E2 está congelado. Cada una dice a quién mandar. La <a href="#campeona">regla de campeona</a> decide cuál se entrega.</p></div>
+    <div class="out"><b><code>output/churn_AAAAMM.csv</code></b> ← la entrega<br>tabla <code>scores</code></div>
+  </div>
+
+  <div class="step">
+    <div class="num"><b>06 · Target con retraso</b><span>~2 s</span></div>
+    <div class="box k-d"><h4>Cierra la ganancia real de M-2</h4>
+      <p>Con el mes M ya en la historia, se sabe quién fue BAJA+2 en M-2. Se cuenta cuánto ganó <b>cada</b> estrategia (no solo la que mandó), su techo y su AUC.</p></div>
+    <div class="out">tabla <code>ganancia</code><br><span class="muted">alimenta la regla de campeona</span></div>
+  </div>
+
+  <div class="step last">
+    <div class="num"><b>07 · Reporte</b><span>~3 s</span></div>
+    <div class="box k-d"><h4>Regenera el reporte acumulado</h4>
+      <p>Un html suelto con todos los meses, selector de mes y dos vistas: negocio y data scientist. Después el csv se mueve a <code>backup/</code>.</p></div>
+    <div class="out"><code>dashboards/reporte.html</code><br>tablas <code>corridas</code>, <code>alertas</code>, <code>tiempos</code>, <code>entrada</code>, <code>configuracion</code></div>
+  </div>
+</div>
+
+<div class="legend">
+  <span><span class="tag corta">rojo</span> corta la corrida (código 1, el mes no queda en la historia)</span>
+  <span><span class="tag avisa">naranja</span> solo avisa: queda en el log y en el reporte</span>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="der">2 · Dónde queda cada cosa (DER)</h2>
+<p class="muted">Archivos en disco y una base DuckDB (<code>db/pipeline.duckdb</code>). Todas las tablas se cruzan por <code>periodo</code>; las de resultados, además, por <code>estrategia</code>. En <b>negrita</b> la clave de cada tabla; en azul, los campos que la vinculan con otra.</p>
+
+<div class="der">
+  <div class="ent f"><header>historia/AAAAMM.parquet<small>un archivo por mes · paso 01</small></header>
+    <ul><li class="pk">numero_de_cliente <i>bigint</i></li><li class="pk">foto_mes <i>bigint</i></li><li>152 columnas del banco <i>double</i></li></ul></div>
+  <div class="ent m"><header>scores<small>una fila por cliente y estrategia · paso 05</small></header>
+    <ul><li class="pk">periodo <i>int</i></li><li class="pk">estrategia <i>E1 / E2</i></li><li class="pk fk">numero_de_cliente <i>bigint</i></li><li>probabilidad <i>double</i></li><li>enviar <i>0/1</i></li><li>campeon <i>bool</i></li></ul></div>
+  <div class="ent r"><header>ganancia<small>se escribe para M-2 · paso 06</small></header>
+    <ul><li class="pk fk">periodo <i>int</i></li><li class="pk fk">estrategia</li><li>enviados, aciertos <i>int</i></li><li>ganancia, techo <i>double</i></li><li>baja2_total <i>int</i></li><li>auc <i>double</i></li></ul></div>
+  <div class="ent q"><header>calidad<small>un chequeo por fila · pasos 02 y 04</small></header>
+    <ul><li class="pk fk">periodo</li><li class="pk">paso <i>02_pre / 04_post</i></li><li class="pk">chequeo <i>ej. psi:ctrx_quarter</i></li><li>valor <i>double</i></li><li>detalle <i>text</i></li></ul></div>
+  <div class="ent r"><header>corridas<small>una por mes · paso 07</small></header>
+    <ul><li class="pk fk">periodo</li><li class="fk">campeon <i>estrategia</i></li><li>motivo <i>text</i></li><li>clientes, variables <i>int</i></li><li>segundos <i>double</i></li><li>alertas <i>int</i></li></ul></div>
+  <div class="ent r"><header>alertas · tiempos · entrada · configuracion<small>detalle por mes · paso 07</small></header>
+    <ul><li class="fk">periodo</li><li>alertas: texto</li><li>tiempos: paso, segundos</li><li>entrada: análisis del csv <i>json</i></li><li>configuracion: semillas, rondas, E2, git <i>json</i></li></ul></div>
+  <div class="ent m"><header>modelos/e2_estatico/<small>se entrena una vez · tools/entrenar_e2.py</small></header>
+    <ul><li>&lt;semilla&gt;.txt <i>10 boosters</i></li><li>meta.json: semillas, k = 3.667</li><li>train 201907–09, valid 201910</li><li>cols, rondas</li></ul></div>
+  <div class="ent f"><header>output/churn_AAAAMM.csv<small>la entrega · paso 05</small></header>
+    <ul><li class="fk">numero_de_cliente</li><li>estrategia <i>la campeona</i></li></ul></div>
+  <div class="ent f"><header>input/ → backup/<small>el csv del mes</small></header>
+    <ul><li>entra a input/</li><li>sale a backup/ si terminó OK</li><li>si cortó, queda en input/</li></ul></div>
+</div>
+<ul class="rels card">
+  <li><b>historia</b> 1 — N <b>scores</b>: cada cliente del mes M tiene una fila por estrategia.</li>
+  <li><b>scores</b> (M-2) → <b>ganancia</b> (M-2): se cruza con la clase derivada de la historia de M-2, M-1 y M.</li>
+  <li><b>ganancia</b> → <b>corridas.campeon</b> del mes siguiente: la regla de campeona lee los meses cerrados.</li>
+  <li><b>modelos/e2_estatico</b> → <b>scores</b> (estrategia E2) y → <b>calidad</b> (paso 04 toma de ahí las 30 variables top).</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="modelos">3 · Cómo están hechos E1 y E2</h2>
+<p class="muted">La clase nunca viene en el archivo: se deduce de la historia. Un cliente es <b>BAJA+2</b> en el mes m si está en m, sigue en m+1 y ya no está en m+2. Por eso el mes más nuevo con etiqueta, el día que procesamos M, es <b>M-2</b>, y el más nuevo con el que se puede entrenar es <b>M-3</b> (sus variables tienen que existir completas con su etiqueta).</p>
+
+<h3>Los meses de cada uno, procesando M = <span id="mesM">202007</span></h3>
+<p class="muted" style="margin:0 0 8px">Mes que se procesa: <select id="mes" style="font:inherit;padding:2px 6px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink)"></select> · Todo se corre una ventana hacia la derecha cada mes, menos E2, que quedó fijo en 2019.</p>
+<div class="tl-wrap"><table class="tl" id="tl"></table></div>
+<div class="legend">
+  <span><i style="background:var(--b-soft);border:1px solid var(--b)"></i>meses que el FE necesita para armar las variables (lags y ventanas de 3)</span>
+  <span><i style="background:var(--c)"></i>entrena</span>
+  <span><i style="background:var(--d)"></i>elige el corte</span>
+  <span><i style="background:var(--a)"></i>puntúa (la recomendación)</span>
+  <span><i style="background:var(--red)"></i>se cierra la ganancia real</span>
+</div>
+
+<div class="grid2" style="margin-top:16px">
+  <div class="card" style="border-top:4px solid var(--c)">
+    <h3 style="margin-top:0">E1 · reentrena</h3>
+    <ul>
+      <li><b>Entrena todos los meses</b> con los 3 últimos etiquetados: <code>[M-5, M-4, M-3]</code>. <span id="e1ej">Para 202007: 202002, 202003, 202004.</span></li>
+      <li><b>Objetivo</b>: BAJA+2 contra el resto (BAJA+1 y CONTINUA son negativos).</li>
+      <li><b>Undersampling</b>: se queda con el 20% de los negativos; después las probabilidades se <b>desinflan</b> analíticamente (si no, salen ~5 veces más altas).</li>
+      <li><b>10 LightGBM</b> (una semilla cada uno), 500 árboles, y se promedian.</li>
+      <li><b>Corte</b>: manda a quien tenga P(BAJA+2) &gt; <b>2,5%</b>. No se tunea: es el punto donde un estímulo empieza a pagar (27.500 / 1.100.000).</li>
+      <li><b>Se testea</b> dos meses después, en el paso 06: ganancia real, techo y AUC de M.</li>
+    </ul>
+  </div>
+  <div class="card" style="border-top:4px solid var(--a)">
+    <h3 style="margin-top:0">E2 · estático</h3>
+    <ul>
+      <li><b>Entrena una sola vez</b> con <code>201907, 201908, 201909</code> y queda congelado en <code>modelos/</code>.</li>
+      <li>Mismo objetivo, undersampling, 10 semillas y 500 árboles que E1 (para que sean comparables).</li>
+      <li><b>Corte</b>: se elige en <code>201910</code> el k que maximiza la ganancia, y queda fijo: manda los <b>3.667</b> de probabilidad más alta, todos los meses.</li>
+      <li>Cada mes nuevo solo <b>puntúa</b>; no aprende nada de 2020. Igual necesita las variables de M, que el paso 03 arma con M, M-1 y M-2 (el FE se arma una vez y lo usan las dos).</li>
+      <li><b>Se testea</b> igual que E1: el paso 06 calcula su ganancia real aunque no haya sido la que mandó.</li>
+      <li>Es el retador: sirve para ver si reentrenar vale lo que cuesta.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Cómo se testearon antes de ponerlos en producción</h3>
+<div class="card">
+  <p style="margin-top:0">Todas las decisiones de modelado se tomaron en un <b>walk-forward dentro de 2019</b>: para cada mes de <b>201906 a 201910</b> se entrena con sus tres meses <code>[M-5, M-4, M-3]</code> y se mide la ganancia real en M. 201911 y 201912 quedan afuera porque su etiqueta necesita meses de 2020. 2020 (202001–202006) se usó después como <b>ensayo general</b>, encadenando los seis meses tal como se correrán el jueves.</p>
+  <p style="margin-bottom:0" class="muted">Ensayo con la configuración actual: E1 578 M y E2 610 M en 202001–202004 (los meses ya cerrados), entre 361 y 382 s por mes.</p>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="campeona">4 · Cuál se entrega: la regla de campeona</h2>
+<div class="chain" style="grid-template-columns:repeat(3,1fr)">
+  <div class="card"><h4>Veto por salud</h4>Una estrategia no puede ser campeona si manda a más del 12% de la cartera, o al doble de lo que venía mandando, o si su probabilidad media pasa el 2,5% o se duplica contra su historia.</div>
+  <div class="card"><h4>Ganancia con margen</h4>Con al menos 2 meses cerrados, la retadora destrona a la campeona solo si le gana por más de <b>5%</b>. Un empate no mueve nada.</div>
+  <div class="card"><h4>Por defecto, E1</h4>Mientras no haya meses cerrados suficientes, manda E1. En el ensayo: E2 es coronada en 202005 (+9%) y vetada en 202006 (probabilidad 4,1 veces su historia), vuelve E1.</div>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="hiper">5 · Hiperparámetros: cuáles y cómo se eligieron</h2>
+<p class="muted">Ninguno se eligió mirando 2020. Todo se midió con <b>ganancia en pesos</b> sobre el walk-forward de 2019, no con AUC: el AUC mide el orden de toda la cartera y lo que paga es acertar cerca del corte.</p>
+
+<div class="t-wrap"><table class="t">
+<tr><th>Parámetro</th><th>Valor</th><th>Cómo se decidió</th><th>Evidencia</th></tr>
+<tr><td>Corte de envío</td><td class="v">P &gt; 2,5%</td><td><span class="pill p-ded">deducido</span></td><td>Punto de equilibrio de la consigna. Le ganó en 2019 a elegir un k tuneado (+0,1% y +1,7%), porque el k óptimo se mueve mucho de mes a mes (3.010 a 5.148).</td></tr>
+<tr><td>Semillas</td><td class="v">10</td><td><span class="pill p-med">medido</span></td><td>30 semillas en grupos que no se pisan: con 5 la ganancia varía ±7 M según cuáles toquen, con 10 ±2 M; 20 y 30 no suman y tardan el doble o el triple.</td></tr>
+<tr><td>Rondas (árboles)</td><td class="v">500</td><td><span class="pill p-med">medido</span></td><td>Curva de 100 a 1.000: el pico de ganancia está en 500 (1.285 M); a 1.000 baja a 1.257 M. El AUC tenía su pico en 200: por AUC se habría elegido mal.</td></tr>
+<tr><td>learning_rate</td><td class="v">0,027</td><td rowspan="4"><span class="pill p-opt">confirmado con Optuna</span></td><td rowspan="4">Optuna no encontró nada mejor en los meses que no usó para buscar (ver abajo). Se quedan los valores de partida.</td></tr>
+<tr><td>num_leaves</td><td class="v">31</td></tr>
+<tr><td>min_data_in_leaf</td><td class="v">200</td></tr>
+<tr><td>feature_fraction</td><td class="v">0,5</td></tr>
+<tr><td>Variables</td><td class="v">las ~1.280</td><td><span class="pill p-med">medido</span></td><td>Escalera de recortes (40 a 600) y canaritos: ningún recorte quedó a menos de 1% del modelo completo; recortar a 28 costaba 4,9%.</td></tr>
+<tr><td>Ventana de entrenamiento (E1)</td><td class="v">[M-5, M-4, M-3]</td><td><span class="pill p-med">medido</span></td><td>Reentrenar dio +2,3% en 2019 contra un modelo congelado. No se comparó contra ventanas más largas.</td></tr>
+<tr><td>Undersampling</td><td class="v">20% de negativos</td><td><span class="pill p-fij">fijo</span> + desinflado</td><td>Acelera el entrenamiento; el desinflado analítico devuelve probabilidades honestas para el corte de 2,5%.</td></tr>
+<tr><td>Calibración extra</td><td class="v">ninguna</td><td><span class="pill p-med">medido</span></td><td>Isotónica fija +0,1% (ruido) y mensual −1,4% en 2019.</td></tr>
+<tr><td>Objetivo</td><td class="v">BAJA+2 solo</td><td><span class="pill p-med">medido</span></td><td>BAJA+1 con peso 0,2 y 0,5: con su propio corte pierde hasta 28 M; usado solo para ordenar gana 0,7%, que no justifica el cambio antes de la entrega. Se prueba en 2020 después.</td></tr>
+</table></div>
+
+<h3>Cómo se corrió Optuna</h3>
+<div class="chain">
+  <div class="card"><h4>Espacio</h4><span class="muted">learning_rate 0,005–0,3 · num_leaves 8–256 · min_data_in_leaf 50–8.000 · feature_fraction 0,05–0,9 · bagging 0,3–1 · L1 y L2 · rondas 150–1.200</span></div>
+  <div class="card"><h4>Búsqueda</h4><span class="big">100</span> trials (TPE)<br>en 201908–201910, 2 semillas, métrica = ganancia al 2,5%. 31 podados por venir peor que la mediana.</div>
+  <div class="card"><h4>Confirmación</h4>Los 3 mejores y el default, con 5 semillas en los 5 meses de 2019.</div>
+  <div class="card"><h4>Veredicto</h4>Se mira por separado: meses buscados <b>+2,2%</b>, meses <b>nunca vistos −0,8%</b>. Se exige +1% en los nunca vistos: <b>se queda el default</b>.</div>
+</div>
+<div class="callout warn">El mejor trial parecía ganar +0,97% en el total de los cinco meses. Toda esa ventaja estaba en los meses donde Optuna buscó y se daba vuelta en los que no vio: era ajuste al ruido. Sus modelos ordenaban mejor (techo +25 M) pero calibraban peor cerca del corte y mandaban 712 estímulos de más.</div>
+<p class="muted">Detalle de cada número: <code>docs/hallazgos.md</code> §11–§13 y §17, y <code>docs/DECISIONES.md</code>.</p>
+
+</main>
+<script>
+// Grilla de meses para el M elegido en el selector
+const meses=[];for(let y=2019;y<=2020;y++)for(let m=1;m<=12;m++)meses.push(y*100+m);
+const idx=v=>meses.indexOf(v);
+const lbl={tr:"T",va:"k",sc:"S",ci:"$",fe:"",ye:""};
+const sel=document.getElementById("mes");
+for(const v of meses.filter(v=>v>=202001&&v<=202010)){const o=document.createElement("option");o.value=v;o.textContent=v+(v>=202007&&v<=202009?" (jueves)":"");if(v===202007)o.selected=true;sel.appendChild(o)}
+function dibujar(){
+  const M=+sel.value, mi=idx(M);
+  const rows=[
+   {n:"E2 · se entrenó una vez", c:v=>[201907,201908,201909].includes(v)?"tr":v===201910?"va":""},
+   {n:"E2 · historia que necesita", c:v=>{const i=idx(v);return i>=mi-2&&i<mi?"fe":""}},
+   {n:"E2 · puntúa", c:v=>v===M?"sc":""},
+   {n:"E1 · historia que necesita", c:v=>{const i=idx(v);return i>=mi-8&&i<mi?"fe":""}},
+   {n:"E1 · entrena", c:v=>{const i=idx(v);return i>=mi-5&&i<=mi-3?"tr":""}},
+   {n:"E1 · puntúa", c:v=>v===M?"sc":""},
+   {n:`Paso 06 cierra ${meses[mi-2]}`, c:v=>idx(v)===mi-2?"ci":""},
+   {n:`Ganancia de ${M}`, c:v=>idx(v)===mi+2?"ci":(idx(v)>mi&&idx(v)<mi+2?"ye":"")},
+  ];
+  let h="<tr><th class='row'></th>"+meses.map(v=>`<th>${v}</th>`).join("")+"</tr>";
+  for(const r of rows){h+=`<tr><td class='row'>${r.n}</td>`+meses.map(v=>{const c=r.c(v);return `<td class='${c}' title='${v}'>${lbl[c]||""}</td>`}).join("")+"</tr>"}
+  document.getElementById("tl").innerHTML=h;
+  document.getElementById("e1ej").textContent=`Para ${M}: ${meses[mi-5]}, ${meses[mi-4]}, ${meses[mi-3]}.`;
+  document.getElementById("mesM").textContent=M;
+}
+sel.addEventListener("change",dibujar);dibujar();
+</script>
+</body>
+</html>
