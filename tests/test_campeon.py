@@ -204,6 +204,25 @@ def main():
     est, motivo, vetos, avisos = p5.elegir_campeon(202003, {E1: salida(.032), E3: salida(.031)})
     fallas += not check("E3 con +2% no destrona", est, E1)
 
+    # ---------------------------------------------------- a quien se vuelve tras un veto
+    print("\nreemplazo cuando la campeona queda vetada\n")
+
+    # 16. El caso de 202006: campeona E2 vetada, E1 y E3 sanas. Vuelve E1 aunque
+    #     E3 venga ganando, porque E3 no se gano el puesto por margen.
+    base(ganancias=[(p, E1, 100_000_000) for p in (202001, 202002)]
+         + [(p, E3, 103_000_000) for p in (202001, 202002)], campeon_previo=E2)
+    est, motivo, vetos, avisos = p5.elegir_campeon(
+        202006, {E3: salida(.031), E2: salida(.030, .03), E1: salida(.032)})
+    fallas += not check("E2 vetada: vuelve E1, no la primera en orden alfabetico", est, E1)
+
+    # 17. Vetadas la campeona y E1: entra la sana que mas gano en los meses comunes.
+    E4 = "E0_otra"                       # nombre que va antes en orden alfabetico
+    base(ganancias=[(p, E3, 120_000_000) for p in (202001, 202002)]
+         + [(p, E4, 100_000_000) for p in (202001, 202002)], campeon_previo=E2)
+    est, motivo, vetos, avisos = p5.elegir_campeon(
+        202006, {E1: salida(.30), E2: salida(.40), E3: salida(.031), E4: salida(.031)})
+    fallas += not check("E2 y E1 vetadas: entra la sana que mas gano", est, E3)
+
     config.DB = guardado
     print(f"\n{'TODO OK' if not fallas else str(fallas) + ' FALLAS'}")
     return 1 if fallas else 0

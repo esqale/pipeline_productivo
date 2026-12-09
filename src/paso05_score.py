@@ -11,11 +11,15 @@ Corre tres estrategias y entrega UNA sola recomendacion por cliente.
                 en modelos/. Es el retador, y sabemos por que pierde: sus
                 probabilidades se pudren con el tiempo (docs/hallazgos.md §4).
 
-  E3_promedio   El promedio de las probabilidades de E1 y E2, cortando en
-                2,5%. No entrena nada. Dos modelos que aprendieron de meses
-                distintos no se equivocan en lo mismo: en los cuatro meses
-                cerrados de 2020 le gano +12 M a E1 (hallazgos §18). Entra como
-                retadora: manda solo si se lo gana con la regla de campeona.
+  E3_promedio   Manda la MISMA cantidad que E1, pero elige a quienes por el
+                promedio de las probabilidades de E1 y E2. No entrena nada.
+                Dos modelos que aprendieron de meses distintos no se equivocan
+                en lo mismo: el promedio ordena mejor (mejor AUC los cuatro
+                meses cerrados de 2020). La cantidad la pone E1 porque la
+                probabilidad del promedio hereda la de E2: cuando E2 se
+                descalibro (202006) el promedio cortando en 2,5% quiso mandar
+                al 14,3% de la cartera (hallazgos §19). Entra como retadora:
+                manda solo si se lo gana con la regla de campeona.
 
 La clase NUNCA viene en el input. Se deriva mirando la historia: un cliente es
 BAJA+2 en el mes m si esta en m, esta en m+1 y ya no esta en m+2. Por eso el
@@ -209,6 +213,24 @@ def _incumbente(periodo: int) -> str:
     return config.CAMPEON_POR_DEFECTO
 
 
+def _reemplazo(incumbente: str, sanos: list, d: pd.DataFrame, n: pd.Series) -> str:
+    """Quien entra cuando el incumbente queda vetado.
+
+    Primero el campeon por defecto (E1), que es el que tiene mas evidencia.
+    Si tambien esta vetado, la sana que mas gano en los meses cerrados que
+    tienen todas; sin meses cerrados, la primera sana en el orden de salidas.
+    """
+    if config.CAMPEON_POR_DEFECTO in sanos:
+        return config.CAMPEON_POR_DEFECTO
+    con_hist = [e for e in sanos if n.get(e, 0) > 0]
+    if con_hist:
+        comunes = set.intersection(*(set(d.periodo[d.estrategia == e]) for e in con_hist))
+        g = d[d.estrategia.isin(con_hist) & d.periodo.isin(comunes)].groupby("estrategia").ganancia.sum()
+        if not g.empty:
+            return str(g.idxmax())
+    return sanos[0]
+
+
 def elegir_campeon(periodo: int, salidas: dict) -> tuple:
     """Quien manda la recomendacion de este mes. Devuelve (estrategia, motivo, vetos, avisos).
 
@@ -277,9 +299,6 @@ def elegir_campeon(periodo: int, salidas: dict) -> tuple:
 
     if not sanos:
         return incumbente, "TODAS las estrategias vetadas por calibracion; sigue el incumbente", vetos, avisos
-    if incumbente not in sanos:
-        elegido = sorted(sanos)[0]
-        return elegido, f"el incumbente {incumbente} quedo vetado", vetos, avisos
 
     # Compiten las sanas con al menos MESES_PARA_CAMBIAR_CAMPEON meses cerrados, y se
     # comparan sobre los meses que TODAS ellas tienen cerrados. Una estrategia que se
@@ -287,6 +306,9 @@ def elegir_campeon(periodo: int, salidas: dict) -> tuple:
     # una suma de menos meses: espera afuera hasta juntar su historia.
     d = _ganancias_cerradas()
     n = d.groupby("estrategia").periodo.nunique() if not d.empty else pd.Series(dtype=int)
+
+    if incumbente not in sanos:
+        return _reemplazo(incumbente, sanos, d, n), f"el incumbente {incumbente} quedo vetado", vetos, avisos
     if n.get(incumbente, 0) < config.MESES_PARA_CAMBIAR_CAMPEON:
         cerrados = int(n.get(incumbente, 0))
         cuantos = ("todavia no hay ningun mes cerrado" if cerrados == 0
@@ -352,9 +374,11 @@ def run(ctx: config.Contexto) -> None:
     env2[np.argsort(-p2, kind="stable")[:k2]] = 1
     salidas[E2] = (p2, env2)
 
-    # --- E3: promedio de las dos, mismo corte que E1
+    # --- E3: cuantos dice E1, a quienes dice el promedio
     p3 = (p1 + p2) / 2
-    salidas[E3] = (p3, (p3 > config.UMBRAL).astype(int))
+    env3 = np.zeros(len(p3), dtype=int)
+    env3[np.argsort(-p3, kind="stable")[:int(salidas[E1][1].sum())]] = 1
+    salidas[E3] = (p3, env3)
 
     # --- quien manda este mes
     campeon, motivo, vetos, avisos = elegir_campeon(ctx.periodo, salidas)
