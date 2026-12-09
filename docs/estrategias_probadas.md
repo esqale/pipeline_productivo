@@ -18,7 +18,7 @@ decisión en [DECISIONES.md](DECISIONES.md).
 | BAJA+1 como positivo | Pesos 0,2 y 0,5, con corte propio y ordenando con la cantidad del modelo base | Corte propio pierde (hasta −28 M); ordenando gana 0,7% | No para el jueves; próxima prueba sobre 2020 | §17.3, decisión 33 |
 | Entrenar con el mes más nuevo | [M-4, M-3, M-2] contra [M-5, M-4, M-3], con protección contra archivos incompletos | −25 M en 2019 y −14 M en 2020; en 2020 copia el mes raro de 202002 | No | §18, decisión 34 |
 | Corregir la probabilidad por la tasa de baja | Mover las probabilidades por la tasa del último mes conocido | −11 M en 2019 y −38 M en 2020: sobrerreacciona a un mes | No | §18 |
-| Promediar E1 y E2 | `(P_E1 + P_E2) / 2` al 2,5%, sólo medible en 2020 | +12 M sobre E1 en 4 meses; también gana mandando lo mismo | Pendiente: candidata a tercera estrategia | §18 |
+| Promediar E1 y E2 | `(P_E1 + P_E2) / 2` al 2,5%, sólo medible en 2020 | +12 M sobre E1 en 4 meses; mandando lo mismo que E1, +9,9 M (+1,7%), debajo del margen de 5%. En 202006 hereda la descalibración de E2 y queda vetado | No | §18, §19, decisión 35 |
 
 ## Lo que no se probó
 

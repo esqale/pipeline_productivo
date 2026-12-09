@@ -180,7 +180,7 @@ def main():
 
     # ---------------------------------------------------- una estrategia que se suma despues
     print("\nuna tercera estrategia que arranca mas tarde\n")
-    E3 = p5.E3
+    E3 = "E3_nueva"                       # una estrategia de prueba, no existe en el pipeline
     tres = lambda: {E1: salida(.032), E2: salida(.030), E3: salida(.031)}     # noqa: E731
     dos_meses = [(202001, E1, 100_000_000), (202001, E2, 150_000_000),
                  (202002, E1, 100_000_000), (202002, E2, 150_000_000)]

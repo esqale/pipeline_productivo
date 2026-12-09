@@ -1,6 +1,6 @@
 """Paso 05 · Score.
 
-Corre tres estrategias y entrega UNA sola recomendacion por cliente.
+Corre dos estrategias y entrega UNA sola recomendacion por cliente.
 
   E1_reentrena  Se reentrena todos los meses con los 3 ultimos meses
                 ETIQUETADOS ([M-5, M-4, M-3]) y corta donde la consigna dice
@@ -11,15 +11,8 @@ Corre tres estrategias y entrega UNA sola recomendacion por cliente.
                 en modelos/. Es el retador, y sabemos por que pierde: sus
                 probabilidades se pudren con el tiempo (docs/hallazgos.md §4).
 
-  E3_promedio   Manda la MISMA cantidad que E1, pero elige a quienes por el
-                promedio de las probabilidades de E1 y E2. No entrena nada.
-                Dos modelos que aprendieron de meses distintos no se equivocan
-                en lo mismo: el promedio ordena mejor (mejor AUC los cuatro
-                meses cerrados de 2020). La cantidad la pone E1 porque la
-                probabilidad del promedio hereda la de E2: cuando E2 se
-                descalibro (202006) el promedio cortando en 2,5% quiso mandar
-                al 14,3% de la cartera (hallazgos §19). Entra como retadora:
-                manda solo si se lo gana con la regla de campeona.
+Se probo una tercera, el promedio de E1 y E2: ordena mejor pero no le saca el
+margen a E1 y hereda la descalibracion de E2. No se adopto (hallazgos §19).
 
 La clase NUNCA viene en el input. Se deriva mirando la historia: un cliente es
 BAJA+2 en el mes m si esta en m, esta en m+1 y ya no esta en m+2. Por eso el
@@ -43,7 +36,7 @@ from . import config, fe
 
 log = logging.getLogger("pipeline")
 
-E1, E2, E3 = "E1_reentrena", "E2_estatico", "E3_promedio"
+E1, E2 = "E1_reentrena", "E2_estatico"
 E2_DIR = config.MODELOS / "e2_estatico"
 E2_TRAIN, E2_VALID = [201907, 201908, 201909], 201910
 
@@ -373,12 +366,6 @@ def run(ctx: config.Contexto) -> None:
     env2 = np.zeros(len(p2), dtype=int)
     env2[np.argsort(-p2, kind="stable")[:k2]] = 1
     salidas[E2] = (p2, env2)
-
-    # --- E3: cuantos dice E1, a quienes dice el promedio
-    p3 = (p1 + p2) / 2
-    env3 = np.zeros(len(p3), dtype=int)
-    env3[np.argsort(-p3, kind="stable")[:int(salidas[E1][1].sum())]] = 1
-    salidas[E3] = (p3, env3)
 
     # --- quien manda este mes
     campeon, motivo, vetos, avisos = elegir_campeon(ctx.periodo, salidas)

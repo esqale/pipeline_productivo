@@ -1235,4 +1235,38 @@ que cambia mucho cuántos manda (201910: 5.478 contra 4.720). **No se adopta**
 **El promedio es lo único que gana**, y mandando la misma cantidad que E1 también
 gana: ordena mejor, no es sólo un efecto del corte. Pero son cuatro meses de un solo
 año, y E2 sola sacó 609,7 M en ese mismo período por tener un k chico en un año con
-poca baja. Queda como candidata a tercera estrategia.
+poca baja. Queda como candidata a tercera estrategia: se ensaya en §19.
+
+---
+
+## 19. El promedio como tercera estrategia, ensayado en 2020: no se adopta
+
+Se sumó `E3_promedio` al paso 05 y se corrieron 202001–202006 completos en una copia,
+con la regla de campeón decidiendo entre las tres. Dos versiones:
+
+| | 202001 | 202002 | 202003 | 202004 | total |
+|---|---|---|---|---|---|
+| E1 | 244,1 | 27,0 | 134,6 | 172,7 | 578,3 M |
+| E2 | 258,9 | 36,7 | 150,0 | 164,3 | 609,7 M |
+| E3 cortando el promedio en 2,5% | 252,3 | 24,5 | 143,2 | 170,3 | 590,3 M |
+| E3 mandando la cantidad de E1, ordenada por el promedio | 249,6 | 25,9 | 144,5 | 168,3 | 588,2 M |
+
+El promedio tiene el mejor AUC los cuatro meses. Pero:
+
+- **Hereda la descalibración de E2.** En 202006 la probabilidad media de E2 fue 4,1
+  veces su historia. El promedio cortando en 2,5% quiso mandar al **14,3% de la
+  cartera** y lo vetó el tope del 12%. Un promedio de probabilidades es tan sano
+  como su peor parte.
+- Con la cantidad fija de E1 ya no puede mandar de más, pero en 202006 lo **vetó la
+  probabilidad media** (1,22%, 2,8 veces su historia): la mitad de su probabilidad
+  viene del E2 roto. O sea, cae justo cuando haría falta como respaldo.
+- **No le saca el margen a E1**: +1,7% contra el 5% que pide la regla. En el ensayo
+  nunca fue campeona (E1 en 202001–04 y 202006, E2 en 202005).
+
+**No se adopta** (decisión 35): no cambia ninguna decisión, no sirve de respaldo y
+suma una estrategia más para correr y explicar. Quedan dos cosas del ensayo en la
+regla de campeón, que con dos estrategias no cambian nada pero la dejan bien armada
+para cuando se sume otra: si la campeona queda vetada **vuelve E1** (antes se
+elegía por orden alfabético entre las sanas), y las estrategias se comparan sobre
+los meses cerrados que tienen **todas** (una que se suma tarde espera afuera hasta
+juntar dos meses). `tests/test_campeon.py`, casos 13 a 17.
