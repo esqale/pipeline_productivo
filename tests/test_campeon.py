@@ -178,6 +178,32 @@ def main():
         202006, {E1: salida(.025, .0031), E2: salida(.029, .0045)})
     fallas += not check("caida del 30%: ni veto ni aviso", (vetos, avisos), ({}, {}))
 
+    # ---------------------------------------------------- una estrategia que se suma despues
+    print("\nuna tercera estrategia que arranca mas tarde\n")
+    E3 = p5.E3
+    tres = lambda: {E1: salida(.032), E2: salida(.030), E3: salida(.031)}     # noqa: E731
+    dos_meses = [(202001, E1, 100_000_000), (202001, E2, 150_000_000),
+                 (202002, E1, 100_000_000), (202002, E2, 150_000_000)]
+
+    # 13. E3 tiene 1 mes cerrado: no frena la decision entre E1 y E2, ni compite.
+    base(ganancias=dos_meses + [(202002, E3, 900_000_000)], campeon_previo=E1)
+    est, motivo, vetos, avisos = p5.elegir_campeon(202003, tres())
+    fallas += not check("E3 con 1 mes no frena: E2 destrona igual", est, E2)
+
+    # 14. E3 con 2 meses compite, sobre los meses que tienen todas.
+    #     E1 tiene 3 meses; si se sumaran todos, E1 juntaria 300 contra 260 de E3.
+    base(ganancias=[(201912, E1, 100_000_000)] + dos_meses[:1] + dos_meses[2:3]
+         + [(202001, E3, 130_000_000), (202002, E3, 130_000_000)], campeon_previo=E1)
+    est, motivo, vetos, avisos = p5.elegir_campeon(202003, {E1: salida(.032), E3: salida(.031)})
+    fallas += not check("E3 con 2 meses compite en los meses comunes (+30%)", est, E3)
+    fallas += not check("  y dice cuantos meses compara", "en 2 meses cerrados" in motivo, True)
+
+    # 15. Sin ventaja de 5% en los meses comunes, la nueva no destrona.
+    base(ganancias=dos_meses[:1] + dos_meses[2:3]
+         + [(202001, E3, 102_000_000), (202002, E3, 102_000_000)], campeon_previo=E1)
+    est, motivo, vetos, avisos = p5.elegir_campeon(202003, {E1: salida(.032), E3: salida(.031)})
+    fallas += not check("E3 con +2% no destrona", est, E1)
+
     config.DB = guardado
     print(f"\n{'TODO OK' if not fallas else str(fallas) + ' FALLAS'}")
     return 1 if fallas else 0

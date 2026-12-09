@@ -131,7 +131,7 @@ ul.alertas { padding-left:1.2rem; font-size:.88rem; } ul.alertas li { margin:.2r
 
 <script>
 const R = /*__DATOS__*/null;
-const COL = {E1_reentrena:"#2a6fdb", E2_estatico:"#d9822b"};
+const COL = {E1_reentrena:"#2a6fdb", E2_estatico:"#d9822b", E3_promedio:"#2e9e6a"};
 const col = e => COL[e] || "#777";
 const corto = e => e.split("_")[0];
 const n0 = v => v == null ? "—" : Math.round(v).toLocaleString("es-AR");
@@ -402,7 +402,7 @@ function agrupar(alertas) {
 function configTexto(c) {
   if (!c) return '<p class="nota">Este mes se procesó antes de que el pipeline registrara su configuración.</p>';
   const e2 = c.e2 ? `${c.e2.semillas} semillas · ${c.e2.rondas} rondas · entrenado con ${(c.e2.train || []).join(", ")}` : "sin modelo guardado (se entrenó en esta corrida)";
-  return `<table><tbody>` + [["E1 (se reentrena cada mes)", `${c.semillas} semillas · ${c.rondas} rondas` + (c.ventana_e1 ? ` · entrenado con ${c.ventana_e1.join(", ")}` : "")], ["E2 (estático)", e2],
+  return `<table><tbody>` + [["E1 (se reentrena cada mes)", `${c.semillas} semillas · ${c.rondas} rondas` + (c.ventana_e1 ? ` · entrenado con ${c.ventana_e1.join(", ")}` : "")], ["E2 (estático)", e2], ["E3 (promedio)", "promedio de E1 y E2, corte 2,5%"],
           ["Versión del código", c.codigo ? `<code>${esc(c.codigo)}</code>` : "no disponible"]]
     .map(([a, b]) => `<tr><td style="text-align:left">${a}</td><td style="text-align:left">${b}</td></tr>`).join("") + `</tbody></table>`;
 }

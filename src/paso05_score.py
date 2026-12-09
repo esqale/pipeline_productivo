@@ -1,6 +1,6 @@
 """Paso 05 · Score.
 
-Corre dos estrategias y entrega UNA sola recomendacion por cliente.
+Corre tres estrategias y entrega UNA sola recomendacion por cliente.
 
   E1_reentrena  Se reentrena todos los meses con los 3 ultimos meses
                 ETIQUETADOS ([M-5, M-4, M-3]) y corta donde la consigna dice
@@ -10,6 +10,12 @@ Corre dos estrategias y entrega UNA sola recomendacion por cliente.
                 top-k fijo elegido en 201910. Se entrena una sola vez y queda
                 en modelos/. Es el retador, y sabemos por que pierde: sus
                 probabilidades se pudren con el tiempo (docs/hallazgos.md §4).
+
+  E3_promedio   El promedio de las probabilidades de E1 y E2, cortando en
+                2,5%. No entrena nada. Dos modelos que aprendieron de meses
+                distintos no se equivocan en lo mismo: en los cuatro meses
+                cerrados de 2020 le gano +12 M a E1 (hallazgos §18). Entra como
+                retadora: manda solo si se lo gana con la regla de campeona.
 
 La clase NUNCA viene en el input. Se deriva mirando la historia: un cliente es
 BAJA+2 en el mes m si esta en m, esta en m+1 y ya no esta en m+2. Por eso el
@@ -33,7 +39,7 @@ from . import config, fe
 
 log = logging.getLogger("pipeline")
 
-E1, E2 = "E1_reentrena", "E2_estatico"
+E1, E2, E3 = "E1_reentrena", "E2_estatico", "E3_promedio"
 E2_DIR = config.MODELOS / "e2_estatico"
 E2_TRAIN, E2_VALID = [201907, 201908, 201909], 201910
 
@@ -180,8 +186,7 @@ def _ganancias_cerradas() -> pd.DataFrame:
         return pd.DataFrame()
     try:
         con = duckdb.connect(str(config.DB), read_only=True)
-        d = con.sql("SELECT estrategia, sum(ganancia) g, count(*) n "
-                    "FROM ganancia GROUP BY estrategia").df()
+        d = con.sql("SELECT estrategia, periodo, ganancia FROM ganancia").df()
         con.close()
         return d
     except Exception:
@@ -276,9 +281,14 @@ def elegir_campeon(periodo: int, salidas: dict) -> tuple:
         elegido = sorted(sanos)[0]
         return elegido, f"el incumbente {incumbente} quedo vetado", vetos, avisos
 
-    g = _ganancias_cerradas()
-    if g.empty or int(g.n.min()) < config.MESES_PARA_CAMBIAR_CAMPEON:
-        cerrados = 0 if g.empty else int(g.n.min())
+    # Compiten las sanas con al menos MESES_PARA_CAMBIAR_CAMPEON meses cerrados, y se
+    # comparan sobre los meses que TODAS ellas tienen cerrados. Una estrategia que se
+    # sumo despues (menos meses) no frena la decision entre las otras ni compite con
+    # una suma de menos meses: espera afuera hasta juntar su historia.
+    d = _ganancias_cerradas()
+    n = d.groupby("estrategia").periodo.nunique() if not d.empty else pd.Series(dtype=int)
+    if n.get(incumbente, 0) < config.MESES_PARA_CAMBIAR_CAMPEON:
+        cerrados = int(n.get(incumbente, 0))
         cuantos = ("todavia no hay ningun mes cerrado" if cerrados == 0
                    else f"solo hay {cerrados} mes cerrado" if cerrados == 1
                    else f"solo hay {cerrados} meses cerrados")
@@ -291,9 +301,10 @@ def elegir_campeon(periodo: int, salidas: dict) -> tuple:
     afuera = (f" (comparando solo entre las sanas; {', '.join(sorted(vetos))} quedo afuera "
               f"por veto)") if vetos else ""
 
-    g = g[g.estrategia.isin(sanos)]
-    if g.empty:
-        return incumbente, "ninguna estrategia sana tiene ganancia cerrada", vetos, avisos
+    compiten = [e for e in sanos if n.get(e, 0) >= config.MESES_PARA_CAMBIAR_CAMPEON]
+    comunes = set.intersection(*(set(d.periodo[d.estrategia == e]) for e in compiten))
+    g = (d[d.estrategia.isin(compiten) & d.periodo.isin(comunes)]
+         .groupby("estrategia").ganancia.agg(g="sum", n="count").reset_index())
 
     mejor = g.sort_values("g", ascending=False).iloc[0]
     if mejor.estrategia == incumbente:
@@ -340,6 +351,10 @@ def run(ctx: config.Contexto) -> None:
     env2 = np.zeros(len(p2), dtype=int)
     env2[np.argsort(-p2, kind="stable")[:k2]] = 1
     salidas[E2] = (p2, env2)
+
+    # --- E3: promedio de las dos, mismo corte que E1
+    p3 = (p1 + p2) / 2
+    salidas[E3] = (p3, (p3 > config.UMBRAL).astype(int))
 
     # --- quien manda este mes
     campeon, motivo, vetos, avisos = elegir_campeon(ctx.periodo, salidas)
