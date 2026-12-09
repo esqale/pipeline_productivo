@@ -34,17 +34,7 @@ SEMILLAS = (800011, 800029, 800053, 800077, 800101,
             800113, 800131, 800159, 800173, 800189)
 RETENCION = 0.2            # fracción de negativos que sobrevive al undersampling
 RONDAS = 500               # medido: el pico de la curva de ganancia (hallazgos §17)
-# Meses hacia atrás con los que reentrena E1. M-2 es el último etiquetado: su BAJA+2
-# se cierra con el archivo de M (está en M-2, está en M-1, no está en M).
-VENTANA_TRAIN = (4, 3, 2)
-# Pero esa etiqueta depende del archivo que acaba de llegar: si viene con clientes de
-# menos, los que faltan quedan como BAJA+2 falsas en M-2. Si la tasa de BAJA+2 de M-2
-# sale más del doble que la mediana de los tres meses anteriores, se descarta M-2 y
-# se entrena con la ventana segura, que no usa el archivo nuevo para etiquetar.
-# En 201904-202004 la razón fue de 0,34 a 1,31; un archivo al que le falta el 1% de
-# los clientes la lleva a ~4.
-VENTANA_TRAIN_SEGURA = (5, 4, 3)
-SALTO_MAX_BAJAS = 2.0
+VENTANA_TRAIN = (5, 4, 3)  # meses hacia atrás: [M-5, M-4, M-3], los últimos etiquetados
 MESES_HISTORIA_FE = 9      # historia que necesita el FE para lags y ventanas de 3
 
 PARAMS_LGB = dict(objective="binary", learning_rate=0.027, num_leaves=31,
@@ -114,6 +104,10 @@ def menos(periodo: int, k: int) -> int:
     return (i // 12) * 100 + (i % 12) + 1
 
 
-def meses_entrenamiento(periodo: int, ventana: tuple = None) -> list:
-    """Los meses con los que entrena E1 parado en `periodo` (ver VENTANA_TRAIN)."""
-    return sorted(menos(periodo, k) for k in (ventana or VENTANA_TRAIN))
+def meses_entrenamiento(periodo: int) -> list:
+    """Los 3 últimos meses ETIQUETADOS parado en `periodo`.
+
+    La clase de un mes se conoce dos meses después, así que el más nuevo
+    utilizable es M-3 (su clase se cierra en M-1).
+    """
+    return sorted(menos(periodo, k) for k in VENTANA_TRAIN)

@@ -1188,3 +1188,51 @@ que la decisión 20 estaba diseñada para cubrir, ejercitado de punta a punta.
 - Si preguntan por BAJA+1: probado con dos pesos y dos formas de usarlo. La única
   que gana lo hace por 0,7% en 2019; no lo adoptamos a dos días porque cambia la
   estructura del modelo por una diferencia que no se distingue en 2020.
+
+---
+
+## 18. Entrenar con M-2, corregir por la tasa de baja y promediar E1 y E2 (`tools/lab_ventana.py`, `tools/evaluar_2020.py`)
+
+Tres ideas para predecir mejor, medidas el 08/12 en el banco de 2019 (mismo
+walk-forward de la §17, 10 semillas) y sobre los cuatro meses cerrados del ensayo
+de 2020.
+
+**Entrenar con [M-4, M-3, M-2].** El día que se procesa M, la etiqueta de M-2 ya
+existe: se cierra con el archivo de M (está en M-2, está en M-1, no está en M). Es
+lo que usa el paso 06 para la ganancia real. E1 entrenaba sin ese mes. Se probó
+con una protección: si la tasa de BAJA+2 de M-2 salía más del doble que la de los
+tres meses anteriores (señal de un archivo de M con clientes de menos), se volvía
+a la ventana vieja. En los meses reales nunca se disparó.
+
+**Corrección por tasa.** El modelo aprende la tasa de baja de sus meses de
+entrenamiento. Se movió cada probabilidad (en odds) por la razón entre la tasa del
+último mes conocido (M-2) y la de esos meses, igual que el desinflado corrige el
+undersampling.
+
+**Promedio.** `(P_E1 + P_E2) / 2`, cortando en 2,5%. Sólo se puede medir en 2020:
+en 2019, E2 se entrenó sobre los mismos meses.
+
+| variante | 2019 (5 meses) | 2020 (4 meses cerrados) |
+|---|---|---|
+| E1 como está, [M-5, M-4, M-3] | 1.286,8 M | 578,3 M |
+| E1 con [M-4, M-3, M-2] | 1.261,5 M (**−25,3**) | 564,3 M (**−14,0**) |
+| E1 con corrección por tasa | 1.276,2 M (−10,6) | 540,2 M (−38,1) |
+| E1 con M-2 y corrección | 1.258,0 M (−28,8) | 528,5 M (−49,8) |
+| promedio E1 + E2 | — | 590,3 M (**+12,0**) |
+| promedio, mandando lo mismo que E1 | — | 588,2 M (+9,9) |
+
+**M-2 pierde en los dos años**, y en 2019 pierde en los dos grupos de semillas por
+separado (−13,3 y −33,8 M). En 2020 se ve el mecanismo: en 202004 aprendió de
+202002, el mes en que la baja cayó un 60%, y mandó 2.437 clientes en vez de 4.239
+(−28,5 M). Estar más cerca del presente ayuda cuando un cambio dura y castiga
+cuando es un mes aislado. En 2019 no queda claro por qué pierde; lo que se ve es
+que cambia mucho cuántos manda (201910: 5.478 contra 4.720). **No se adopta**
+(decisión 34).
+
+**La corrección por tasa sobrerreacciona**: copia la tasa de un solo mes. En
+202004 manda 1.628 clientes. **No se adopta.**
+
+**El promedio es lo único que gana**, y mandando la misma cantidad que E1 también
+gana: ordena mejor, no es sólo un efecto del corte. Pero son cuatro meses de un solo
+año, y E2 sola sacó 609,7 M en ese mismo período por tener un k chico en un año con
+poca baja. Queda como candidata a tercera estrategia.

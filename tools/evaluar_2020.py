@@ -20,10 +20,16 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src import config                                        # noqa: E402
-from src.paso05_score import _clientes, tasa_baja2            # noqa: E402
+from src.paso05_score import _clientes                        # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lab_ventana import corregir                              # noqa: E402
+
+
+def tasa_baja2(mes):
+    """Fraccion de clientes de `mes` que son BAJA+2, mirando solo la presencia."""
+    a, b, c = _clientes(mes), _clientes(config.menos(mes, -1)), _clientes(config.menos(mes, -2))
+    return len((a & b) - c) / len(a)
 
 
 def ganancia(paga, enviar):
