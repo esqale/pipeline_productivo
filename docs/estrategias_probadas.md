@@ -20,6 +20,7 @@ decisión en [DECISIONES.md](DECISIONES.md).
 | Corregir la probabilidad por la tasa de baja | Mover las probabilidades por la tasa del último mes conocido | −11 M en 2019 y −38 M en 2020: sobrerreacciona a un mes | No | §18 |
 | Promediar E1 y E2 | `(P_E1 + P_E2) / 2` al 2,5%, sólo medible en 2020 | +12 M sobre E1 en 4 meses; mandando lo mismo que E1, +9,9 M (+1,7%), debajo del margen de 5%. En 202006 hereda la descalibración de E2 y queda vetado | No | §18, §19, decisión 35 |
 | E2 con todos los meses de 2019 | 201903–201909 contra 201907–201909, mismo k elegido en 201910 | +4,2 M (+0,7%) en 4 meses de 2020, dentro del ruido; en 202006 se descalibra igual y queda vetado | No | §20, decisión 36 |
+| Arrancar el pipeline en 201911 | Procesar 201911–201912 (que nadie vio) antes de 2020, para que la regla de campeón tenga dos meses cerrados más | E1 y E2 empatan en esos meses; 2020 idéntico; E2 deja de coronarse en 202005 y 202007 | No: se mantiene el arranque en 202001 | §21, decisión 37 |
 
 ## Lo que no se probó
 

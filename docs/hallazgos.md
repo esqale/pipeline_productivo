@@ -1304,3 +1304,38 @@ recalculado da exactamente lo mismo que la base (diferencia 0).
 diseño: E1 y E2 se diferencian en una sola cosa, reentrenar o no. Con ventanas de
 distinto largo, cuando una le gana a la otra no se sabe si fue por reentrenar o por
 tener más historia.
+
+---
+
+## 21. Arrancar en 201911 en vez de 202001: se prueba y no se adopta
+
+El pipeline arranca en 202001, con la historia sembrada 201901–201912. Pero 201911 y
+201912 no se usaron para nada: E2 entrena hasta 201909 y elige su k en 201910, y el
+walk-forward de 2019 termina en 201910. Son dos meses que ninguna estrategia vio. Se
+corrió una copia de prod procesando **201911 → 202006** completo (sembrado
+201901–201910).
+
+| | 201911 | 201912 | 202001 | 202002 | 202003 | 202004 | total |
+|---|---|---|---|---|---|---|---|
+| E1 | 356,9 | **298,1** | 244,1 | 27,0 | 134,6 | **172,7** | 1.233,4 M |
+| E2 | **365,6** | 296,3 | **258,9** | **36,7** | **150,0** | 164,3 | 1.271,8 M |
+
+- En los dos meses de antes de la pandemia **E1 y E2 empatan**: mismo AUC (0,921 y
+  0,934) y diferencias de +2,4% y −0,6%.
+- 2020 da **idéntico** a la corrida que arranca en 202001, peso por peso: lo único
+  que cambia es la historia que ve la regla de campeón.
+
+| decide | meses cerrados (desde 201911) | E2 sobre E1 | campeona (desde 201911) | campeona (desde 202001) |
+|---|---|---|---|---|
+| 202003 | 2 | +1,0% | E1 | E1 (sin datos suficientes) |
+| 202004 | 3 | +2,4% | E1 | E1 (sin datos suficientes) |
+| 202005 | 4 | +3,4% | E1 | **E2** (+9,0% en 2 meses) |
+| 202006 | 5 | — | E1 (E2 vetada) | E1 (E2 vetada) |
+| 202007 | 6 | +3,1% | E1 | **E2** (+5,4% en 4 meses), si el veto no la frena |
+
+Desde 201911 la ventaja de E2 se diluye con dos meses de empate y nunca llega al
+margen de 5%; desde 202001 E2 se corona por los meses buenos de principios de 2020.
+Ninguna de las dos lecturas es un error de la regla: depende de cuánta historia se le
+dé. **No se adopta** (decisión 37): se mantiene el arranque en 202001, el diseño que
+el grupo revisó y validó junto. La versión desde 201911 llegó a estar en prod y se
+revirtió; su estado quedó en `~/respaldo_201911_descartado` en la VM.
