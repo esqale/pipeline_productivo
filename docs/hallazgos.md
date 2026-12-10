@@ -1270,3 +1270,37 @@ para cuando se sume otra: si la campeona queda vetada **vuelve E1** (antes se
 elegía por orden alfabético entre las sanas), y las estrategias se comparan sobre
 los meses cerrados que tienen **todas** (una que se suma tarde espera afuera hasta
 juntar dos meses). `tests/test_campeon.py`, casos 13 a 17.
+
+---
+
+## 20. E2 con todos los meses de 2019: no se adopta (`tools/lab_e2_ventana.py`)
+
+E2 entrena con 201907–201909, la misma cantidad de meses que E1. Se probó darle
+toda la historia que se puede usar: **201903–201909**. No desde 201901 porque las
+variables miran hasta 2 meses atrás y la historia arranca en 201901: en 201901 los
+lags y deltas quedan todos vacíos y en 201902 los de 2 meses también, y entrenar con
+eso le enseña al modelo que un lag vacío es normal, cosa que en producción nunca pasa.
+
+Mismas 10 semillas, 500 rondas, undersampling e hiperparámetros; k congelado elegido
+en 201910 igual que el actual. E1 se lee de la base de prod. Control: el E2 actual
+recalculado da exactamente lo mismo que la base (diferencia 0).
+
+| | 202001 | 202002 | 202003 | 202004 | total |
+|---|---|---|---|---|---|
+| E1 | 244,1 | 27,0 | 134,6 | 172,7 | 578,3 M |
+| E2 actual (201907–09, k = 3.667) | 258,9 | 36,7 | 150,0 | 164,3 | 609,7 M |
+| E2 largo (201903–09, k = 4.049) | 258,3 | 31,7 | 151,6 | 172,5 | 613,9 M |
+
+- **Ganancia: +4,2 M (+0,7%)** sobre el E2 actual, menos que lo que mueve cambiar
+  de grupo de semillas (§17.1). Ordena un poco mejor (mejor AUC los cuatro meses:
+  0,940 / 0,951 / 0,941 / 0,930), pero casi no se traduce en plata.
+- **Se descalibra igual en 202006**: probabilidad media 3,5 veces la de sus meses
+  anteriores (el actual, 4,1), y lo veta el mismo control. Más historia no protege a
+  un modelo congelado de un cambio de población; reentrenar sí (E1: 1,3 veces).
+- **La regla de campeón decide lo mismo**: lo corona en 202005 (+7,0% sobre E1 en
+  dos meses cerrados), lo veta en 202006 y vuelve E1.
+
+**No se adopta** (decisión 36). Además la ventana de 3 meses tiene un motivo de
+diseño: E1 y E2 se diferencian en una sola cosa, reentrenar o no. Con ventanas de
+distinto largo, cuando una le gana a la otra no se sabe si fue por reentrenar o por
+tener más historia.
