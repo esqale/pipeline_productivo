@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAG del pipeline — 44 archivos, 7 nodos</title>
+<style>
+  :root{
+    --fondo:#fbfbfa; --tarjeta:#ffffff; --borde:#e3e1dc; --borde-fuerte:#cbc8c1;
+    --tinta:#1c1b19; --tinta-media:#5c5953; --tinta-suave:#8a867e;
+    --acento:#2f6f9f; --acento-suave:#eaf2f8;
+    --corte:#9a5428; --corte-suave:#fbeee5;
+    --barra:#c8d8e6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --fondo:#18181a; --tarjeta:#212124; --borde:#34343a; --borde-fuerte:#46464e;
+      --tinta:#eceaea; --tinta-media:#a9a6a2; --tinta-suave:#7e7b76;
+      --acento:#7fb6e0; --acento-suave:#1e2c38;
+      --corte:#d99a6c; --corte-suave:#33251b;
+      --barra:#33506b;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:28px 22px 60px;
+    background:var(--fondo); color:var(--tinta);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  }
+  .envoltorio{max-width:1120px; margin:0 auto}
+  h1{font-size:21px; margin:0 0 4px; letter-spacing:-.2px}
+  .bajada{color:var(--tinta-media); margin:0 0 6px; font-size:14px}
+  .bajada b{color:var(--tinta); font-weight:600}
+  .ayuda{color:var(--tinta-suave); font-size:13px; margin:0 0 24px}
+
+  .columnas{display:grid; grid-template-columns:minmax(300px,380px) 1fr; gap:28px; align-items:start}
+  @media (max-width:860px){ .columnas{grid-template-columns:1fr} }
+
+  .chip{
+    display:inline-block; padding:5px 11px; border-radius:6px; font-size:12.5px;
+    background:var(--tarjeta); border:1px dashed var(--borde-fuerte); color:var(--tinta-media);
+  }
+  .flecha{text-align:center; color:var(--tinta-suave); font-size:15px; line-height:1; margin:5px 0}
+
+  button.nodo{
+    display:block; width:100%; text-align:left; cursor:pointer;
+    background:var(--tarjeta); border:1px solid var(--borde); border-left:3px solid var(--borde-fuerte);
+    border-radius:9px; padding:10px 13px; margin:0; color:inherit; font:inherit;
+    transition:border-color .12s, background .12s;
+  }
+  button.nodo:hover{border-color:var(--borde-fuerte)}
+  button.nodo:focus-visible{outline:2px solid var(--acento); outline-offset:2px}
+  button.nodo[aria-current="true"]{
+    border-left-color:var(--acento); background:var(--acento-suave); border-color:var(--acento);
+  }
+  .fila1{display:flex; align-items:baseline; gap:8px}
+  .num{font-variant-numeric:tabular-nums; color:var(--tinta-suave); font-size:12.5px; min-width:17px}
+  .nom{font-weight:600; font-size:14.5px}
+  .cant{margin-left:auto; font-size:12.5px; color:var(--tinta-media); font-variant-numeric:tabular-nums; white-space:nowrap}
+  .hace{color:var(--tinta-media); font-size:12.5px; margin:2px 0 0 25px}
+  .barra{height:3px; background:var(--barra); border-radius:2px; margin:7px 0 0 25px}
+  .marca{
+    display:inline-block; margin-left:6px; padding:1px 6px; border-radius:4px; font-size:11px;
+    background:var(--corte-suave); color:var(--corte); border:1px solid var(--corte); vertical-align:1px;
+  }
+
+  .panel{
+    background:var(--tarjeta); border:1px solid var(--borde); border-radius:11px;
+    padding:20px 22px 24px; position:sticky; top:20px;
+  }
+  .panel h2{font-size:17px; margin:0 0 3px}
+  .panel .sub{color:var(--tinta-media); font-size:13.5px; margin:0 0 16px}
+  .panel .porque{
+    background:var(--fondo); border:1px solid var(--borde); border-radius:8px;
+    padding:11px 14px; margin:0 0 18px; font-size:13.5px; color:var(--tinta-media);
+  }
+  .panel .porque b{color:var(--tinta)}
+  table{width:100%; border-collapse:collapse; font-size:13.5px}
+  th{
+    text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.5px;
+    color:var(--tinta-suave); font-weight:600; padding:0 10px 7px 0; border-bottom:1px solid var(--borde);
+  }
+  td{padding:9px 10px 9px 0; border-bottom:1px solid var(--borde); vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  code{
+    font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:var(--fondo); border:1px solid var(--borde); border-radius:4px; padding:1px 5px;
+    white-space:nowrap;
+  }
+  .et{
+    display:inline-block; padding:2px 7px; border-radius:4px; font-size:11.5px; white-space:nowrap;
+    border:1px solid var(--borde-fuerte); color:var(--tinta-media); background:var(--fondo);
+  }
+  .et.corre{border-color:var(--acento); color:var(--acento); background:var(--acento-suave); font-weight:600}
+  .leyenda{margin-top:26px; padding-top:16px; border-top:1px solid var(--borde); font-size:12.5px; color:var(--tinta-suave)}
+  .leyenda .et{margin-right:5px}
+  .leyenda p{margin:0 0 7px}
+</style>
+</head>
+<body>
+<div class="envoltorio">
+
+  <h1>DAG del pipeline</h1>
+  <p class="bajada"><b>44 archivos, 7 nodos.</b> Sólo 10 corren el jueves; los otros 34 existen para poder justificar esos 10.</p>
+  <p class="ayuda">Hacé clic en un nodo para ver qué archivos tiene.</p>
+
+  <div class="columnas">
+    <div>
+      <div class="chip">input/&lt;yyyymm&gt;.csv &nbsp;·&nbsp; lo que llega el jueves</div>
+      <div id="flujo"></div>
+      <div class="flecha">↓</div>
+      <div class="chip">dashboards/reporte.html</div>
+      <div class="flecha" style="margin-top:16px">·</div>
+      <div id="extra"></div>
+    </div>
+
+    <div class="panel" id="panel" aria-live="polite">
+      <h2>Los 7 nodos</h2>
+      <p class="sub">Un mes = una corrida de <code>run.py &lt;yyyymm&gt;</code>. Los pasos corren en orden y se pasan un objeto <code>Contexto</code>.</p>
+      <div class="porque">
+        Elegí un nodo a la izquierda. La barra de cada uno es proporcional a cuántos archivos tiene:
+        <b>el nodo 05 se lleva 15 de los 44</b>, porque es el único donde hay decisiones que se podían tomar de otra manera.
+        Los otros seis hacen lo que hay que hacer y tienen una sola forma correcta de hacerlo.
+      </div>
+      <div class="leyenda" style="border-top:none; padding-top:0; margin-top:0">
+        <p><span class="et corre">corre</span> se ejecuta el jueves, en la corrida de verdad</p>
+        <p><span class="et">experimento</span> midió una alternativa y decidió algo. No corre</p>
+        <p><span class="et">test</span> verifica que el paso haga lo que dice</p>
+        <p><span class="et">construcción</span> armó algo una vez y quedó guardado</p>
+        <p><span class="et">operación</span> sirve para mirar, deshacer o medir</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var NODOS = [
+  {
+    id:"01", nom:"Ingesta", hace:"csv → parquet. Valida período, mes anterior, no reprocesar", corta:true,
+    sub:"Lee el csv que llegó, verifica que sea el mes que corresponde y lo deja como parquet en la historia.",
+    porque:"Es el único paso que toca el archivo de la cátedra. Si acepta un mes equivocado o reprocesa uno ya hecho, <b>todo lo que sigue trabaja sobre datos mal puestos</b>, así que corta antes de escribir nada.",
+    archivos:[
+      ["src/paso01_ingesta.py","Tipos fijos, TRY_CAST, lista de nulos. Escribe datos/historia/&lt;mes&gt;.parquet","corre"],
+      ["tests/test_ingesta.py","17 verificaciones: mes equivocado, columnas de más, tipos raros","test"],
+      ["tools/armar_panel.py","Hizo <b>una vez</b> lo que este paso hace cada mes: crudo → parquet, y derivó clase_ternaria","construcción"],
+      ["tools/sembrar_historia.py","Dejó la historia de 2019 sembrada en la VM, para que este paso tenga pasado","construcción"]
+    ]
+  },
+  {
+    id:"02", nom:"Calidad pre", hace:"Columnas, tipos, duplicados, missings, rangos", corta:true,
+    sub:"Mira el mes recién ingestado y pregunta si tiene la forma esperada.",
+    porque:"No verifica que los datos sean <b>buenos</b>, verifica que no sean <b>raros</b>: que no falten columnas clave, que todas las filas sean del mes que dice, que no haya clientes repetidos. Lo que corta acá se puede arreglar y volver a correr.",
+    archivos:[
+      ["src/paso02_calidad_pre.py","Chequea faltan_clave, meses_adentro, repetidos, y detecta columnas apagadas","corre"],
+      ["tests/test_calidad_pre.py","Cada chequeo contra un caso sano y uno roto","test"],
+      ["tests/test_apagadas.py","La detección de columnas que se apagaron: 99,9% nulos hoy contra 99% ayer","test"]
+    ]
+  },
+  {
+    id:"03", nom:"Feature engineering", hace:"Lags, deltas, ventanas y tendencias sobre 9 meses", corta:false,
+    sub:"Junta la historia y fabrica las ~1.280 variables con las que el modelo decide.",
+    porque:"Un cliente que se va no se reconoce por cuánto tiene, sino por <b>cuánto cambió respecto de sí mismo</b>. Este nodo es el que escribe eso en columnas. Los lags se arman por mes de calendario con una grilla completa, no por fila anterior: ese bug ya nos pasó.",
+    archivos:[
+      ["src/paso03_fe.py","Junta los 9 meses de historia y llama a la librería","corre"],
+      ["src/fe.py","<b>La librería.</b> Grilla cliente × mes, shift, ventanas de 3, tendencia, percentiles","corre"],
+      ["tools/armar_features.py","Materializó el parquet de features que usan todos los experimentos","construcción"],
+      ["tools/prueba_lags.py","5 filas a mano. Atrapó el bug de lags y lo dejó en un assert","test"],
+      ["tools/canaritos.py","60 columnas de ruido puro: sólo 28 de las 1.280 variables les ganan","experimento"],
+      ["tools/escalera_variables.py","¿Conviene recortar a esas 28? <b>No: cuesta 4,9% de ganancia</b>","experimento"]
+    ]
+  },
+  {
+    id:"04", nom:"Calidad post", hace:"PSI y missings sobre las 30 variables top", corta:true,
+    sub:"Ya construidas las variables, pregunta si se parecen a las de los meses con que el modelo aprendió.",
+    porque:"Un mes puede venir perfecto de forma y aun así estar <b>corrido de distribución</b> — y ahí el modelo puntúa con confianza sobre un mundo que cambió. El PSI mide eso: avisa en 0,10 y corta en 0,25.",
+    archivos:[
+      ["src/paso04_calidad_post.py","PSI por deciles del mes de referencia, missings, fechas crudas contra la moda","corre"],
+      ["tests/test_calidad_post.py","El cálculo del PSI y los dos umbrales","test"]
+    ]
+  },
+  {
+    id:"05", nom:"Score", hace:"Entrena, promedia 10 semillas, elige campeona, escribe el csv", corta:false, escribe:true,
+    sub:"El único nodo donde hay decisiones. 15 de los 44 archivos son suyos, y 11 son experimentos que no corren.",
+    porque:"Los otros seis nodos hacen lo que hay que hacer. Este <b>elige</b>: con qué meses entrenar, cuántas semillas, dónde cortar, qué estrategia manda. Cada elección tuvo que medirse contra su alternativa, y cada medición dejó un archivo. Donde se acumula código es donde estaba el riesgo.",
+    archivos:[
+      ["src/paso05_score.py","414 líneas: undersampling con sorteo por contenido, desinflado, 10 semillas, corte al 2,5%, campeón–retador","corre"],
+      ["tests/test_campeon.py","25 verificaciones de la regla de campeona: vetos de salud y margen del 5%","test"],
+      ["tools/lab2019.py","<b>El banco de pruebas</b> que comparten los diez de abajo. Sin esto nada sería comparable","experimento"],
+      ["tools/entrenar_ab.py","¿Reentrenar o congelar? Reentrenar, +2,3%","experimento"],
+      ["tools/ventana_corrida.py","Lo mismo mes a mes: el estático contra el que se reentrena","experimento"],
+      ["tools/corte_probabilidad.py","¿El corte se deduce o se tunea? Deducido al 2,5%, empata con el top-k tuneado","experimento"],
+      ["tools/calibrar.py","¿Hace falta calibrar además? No","experimento"],
+      ["tools/experimentos2019.py","Los tres de arriba <b>rehechos sin tocar 2020</b>. Dos conclusiones se suavizaron","experimento"],
+      ["tools/optuna2019.py","100 trials sobre el walk-forward. Gana el default","experimento"],
+      ["tools/lab_recetas.py","Semillas, rondas y BAJA+1 con peso: 10 semillas, 500 rondas, sin BAJA+1","experimento"],
+      ["tools/lab_ventana.py","¿Entrenar con M−2? ¿Corregir por tasa de baja? Las dos pierden","experimento"],
+      ["tools/evaluar_2020.py","Variantes sobre probabilidades ya guardadas, sin reentrenar","experimento"],
+      ["tools/entrenar_e2.py","Entrenó y <b>congeló el retador</b> E2. Guarda el anterior en vez de pisarlo","construcción"],
+      ["tools/repasar_campeon.py","Rejuega la regla sobre los meses ya corridos: ¿este cambio altera algo ya decidido?","operación"],
+      ["tools/medir_tiempo.py","Cuánto cuesta cada semilla de más. 20 semillas = 693 s, demasiado cerca del límite","operación"]
+    ]
+  },
+  {
+    id:"06", nom:"Target con retraso", hace:"Cierra M−2 y calcula la ganancia que de verdad se hizo", corta:false,
+    sub:"Dos meses después de mandar una lista, ya se puede saber si acertó. Este nodo lo anota.",
+    porque:"Es lo que convierte el pipeline en algo que <b>aprende de sí mismo</b>: sin esta tabla, campeón–retador no tendría con qué comparar. Guarda enviados, aciertos, ganancia, techo y AUC de <b>todas</b> las estrategias, no sólo de la que mandó.",
+    archivos:[
+      ["src/paso06_target_lag.py","Deriva la clase de M−2 por presencia y liquida la ganancia de cada estrategia","corre"],
+      ["tests/test_auc.py","El AUC por rangos de Mann-Whitney, con empates promediados","test"],
+      ["tools/backfill_auc.py","Completó el AUC de los meses cerrados antes de que esa columna existiera","operación"]
+    ]
+  },
+  {
+    id:"07", nom:"Dashboard", hace:"Regenera reporte.html desde la base", corta:false,
+    sub:"Lo único que mira un humano. Es también el único nodo que si falla no cuesta la entrega.",
+    porque:"Cuando este paso corre, <b>el csv ya salió en el 05</b>. Por eso es el único sin test propio: la decisión fue poner el esfuerzo de prueba donde una falla te deja sin entrega.",
+    archivos:[
+      ["src/paso07_dashboard.py","Arma el reporte: ganancia por mes, alertas, tiempos, análisis del archivo","corre"],
+      ["tools/backfill_reporte.py","Completó el reporte de los meses procesados antes de que existiera","operación"],
+      ["tools/tablero.py","La cáscara con un botón sobre run.py","operación"]
+    ]
+  }
+];
+
+var TRANSVERSALES = {
+  id:"tr", nom:"Transversales", hace:"No son de ningún nodo: atraviesan los siete",
+  sub:"Ocho archivos que no procesan datos. Uno orquesta, uno concentra los parámetros, tres prueban la corrida completa, uno la deshace y dos la operan.",
+  porque:"Esto es la diferencia entre un script y un pipeline: que el mes se pueda <b>correr, verificar, deshacer y volver a correr</b>. Un notebook no tiene nada de esto.",
+  archivos:[
+    ["run.py","El orquestador: la lista PASOS y los dos códigos de error (1 bloqueante, 2 imprevisto)","corre"],
+    ["src/config.py","Todos los parámetros. El UMBRAL es una cuenta, no un número escrito a mano","corre"],
+    ["src/__init__.py","Hace que src/ sea importable. No hace nada más","corre"],
+    ["tools/bateria_pruebas.py","Corre run.py <b>entero</b> sobre 12 meses de prueba y verifica código de salida y mensaje","test"],
+    ["tools/romper_archivo.py","Fabrica esos 12 meses, sanos y roturados a propósito","test"],
+    ["tools/reiniciar.py","Deshace un mes completo: todo lo que escribieron los siete pasos","operación"],
+    ["tools/estado.sh","Qué está haciendo la VM, para mirar al volver","operación"],
+    ["tools/correr_de_noche.sh","Deja la VM trabajando sola, sin depender de que haya alguien conectado","operación"]
+  ]
+};
+
+var TODOS = NODOS.concat([TRANSVERSALES]);
+var MAX = 15;
+
+function tarjeta(n){
+  var b = document.createElement("button");
+  b.className = "nodo";
+  b.type = "button";
+  b.setAttribute("data-id", n.id);
+  b.setAttribute("aria-current", "false");
+  var corre = n.archivos.filter(function(a){ return a[2] === "corre"; }).length;
+  b.innerHTML =
+    '<span class="fila1">' +
+      '<span class="num">' + (n.id === "tr" ? "··" : n.id) + '</span>' +
+      '<span class="nom">' + n.nom + '</span>' +
+      (n.corta ? '<span class="marca">puede cortar</span>' : '') +
+      (n.escribe ? '<span class="marca">escribe el csv</span>' : '') +
+      '<span class="cant">' + n.archivos.length + ' arch. · ' + corre + ' corre' + (corre === 1 ? '' : 'n') + '</span>' +
+    '</span>' +
+    '<span class="hace">' + n.hace + '</span>' +
+    '<span class="barra" style="width:' + Math.round(100 * n.archivos.length / MAX) + '%"></span>';
+  b.addEventListener("click", function(){ mostrar(n.id); });
+  return b;
+}
+
+var flujo = document.getElementById("flujo");
+NODOS.forEach(function(n, i){
+  var f = document.createElement("div");
+  f.className = "flecha";
+  f.textContent = "↓";
+  flujo.appendChild(f);
+  flujo.appendChild(tarjeta(n));
+  if (n.id === "05") {
+    var c = document.createElement("div");
+    c.style.margin = "7px 0 0 25px";
+    c.innerHTML = '<span class="chip" style="border-style:solid">output/churn_&lt;yyyymm&gt;.csv &nbsp;·&nbsp; la entrega</span>';
+    flujo.appendChild(c);
+  }
+});
+document.getElementById("extra").appendChild(tarjeta(TRANSVERSALES));
+var db = document.createElement("div");
+db.style.marginTop = "11px";
+db.innerHTML = '<span class="chip">db/pipeline.duckdb &nbsp;·&nbsp; la memoria: la leen y escriben los nodos 01, 02, 04, 05, 06 y 07</span>';
+document.getElementById("extra").appendChild(db);
+
+function mostrar(id){
+  var n = TODOS.filter(function(x){ return x.id === id; })[0];
+  if (!n) return;
+  document.querySelectorAll("button.nodo").forEach(function(b){
+    b.setAttribute("aria-current", b.getAttribute("data-id") === id ? "true" : "false");
+  });
+  var corre = n.archivos.filter(function(a){ return a[2] === "corre"; }).length;
+  var filas = n.archivos.map(function(a){
+    return '<tr><td><code>' + a[0] + '</code></td><td>' + a[1] +
+           '</td><td><span class="et' + (a[2] === "corre" ? " corre" : "") + '">' + a[2] + '</span></td></tr>';
+  }).join("");
+  document.getElementById("panel").innerHTML =
+    '<h2>' + (n.id === "tr" ? "" : n.id + " · ") + n.nom + '</h2>' +
+    '<p class="sub">' + n.sub + '</p>' +
+    '<div class="porque">' + n.porque + '</div>' +
+    '<table><thead><tr><th>Archivo</th><th>Qué hay ahí</th><th>Rol</th></tr></thead><tbody>' + filas + '</tbody></table>' +
+    '<p class="leyenda">' + n.archivos.length + ' archivos en este nodo · ' + corre +
+    ' se ejecuta' + (corre === 1 ? '' : 'n') + ' el jueves</p>';
+}
+</script>
+</body>
+</html>
