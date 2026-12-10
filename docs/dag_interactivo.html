@@ -34,7 +34,7 @@
   .columnas{display:grid; grid-template-columns:minmax(440px,1fr) minmax(330px,440px); gap:26px; align-items:start}
   @media (max-width:980px){ .columnas{grid-template-columns:1fr} }
 
-  svg{width:100%; height:auto; display:block; overflow:visible}
+  svg{width:100%; max-width:772px; height:auto; display:block; overflow:visible}
   .caja{fill:var(--tarjeta); stroke:var(--borde-fuerte); stroke-width:1}
   .nodo{cursor:pointer}
   .nodo .caja{transition:stroke .12s, fill .12s}
@@ -62,17 +62,18 @@
   .db-txt{fill:var(--tinta-media); font-size:11px; font-weight:600}
   .nota{fill:var(--tinta-suave); font-size:9.5px}
 
-  button.transv{
-    display:block; width:100%; margin:14px 0 0; cursor:pointer; text-align:left;
-    background:var(--fondo); color:inherit; font:inherit;
-    border:1px dashed var(--borde-fuerte); border-radius:9px; padding:9px 13px;
+  .transv{
+    display:block; margin:13px 0 0; cursor:pointer; background:var(--fondo);
+    border:1px dashed var(--borde-fuerte); border-radius:10px; padding:12px 15px;
   }
-  button.transv:hover{border-color:var(--acento)}
-  button.transv[aria-current="true"]{border-color:var(--acento); border-style:solid; background:var(--acento-suave)}
-  button.transv b{font-size:13.5px}
-  button.transv span{color:var(--tinta-media); font-size:12px}
+  .transv:hover{border-color:var(--acento)}
+  .transv:focus-visible{outline:2px solid var(--acento); outline-offset:2px}
+  .transv[aria-current="true"]{border-color:var(--acento); border-style:solid; background:var(--acento-suave)}
+  .transv b{display:block; font-size:13.5px; margin-bottom:3px}
+  .transv span{display:block; color:var(--tinta-media); font-size:12.5px; line-height:1.45}
 
-  .panel{background:var(--tarjeta); border:1px solid var(--borde); border-radius:11px; padding:19px 21px 22px; position:sticky; top:18px}
+  .lateral{position:sticky; top:18px}
+  .panel{background:var(--tarjeta); border:1px solid var(--borde); border-radius:11px; padding:19px 21px 22px}
   .panel h2{font-size:17px; margin:0 0 3px}
   .panel .sub{color:var(--tinta-media); font-size:13.5px; margin:0 0 15px}
   .panel .porque{background:var(--fondo); border:1px solid var(--borde); border-radius:8px; padding:11px 13px; margin:0 0 16px; font-size:13px; color:var(--tinta-media)}
@@ -98,9 +99,11 @@
   <div class="columnas">
     <div>
       <div id="grafo"></div>
+    </div>
+    <div class="lateral">
+      <div class="panel" id="panel" aria-live="polite"></div>
       <div id="extra"></div>
     </div>
-    <div class="panel" id="panel" aria-live="polite"></div>
   </div>
 </div>
 
@@ -211,8 +214,8 @@ var TRANSVERSALES = {
 var TODOS = NODOS.concat([TRANSVERSALES]);
 
 /* ---- geometria del grafo ---- */
-var X = 150, W = 270, H = 58;          // columna central
-var FILA = {"01":72,"02":150,"03":228,"04":306,"05":384,"06":478,"07":556};
+var X = 150, W = 270, H = 52;          // columna central
+var FILA = {"01":66,"02":136,"03":206,"04":276,"05":346,"06":430,"07":500};
 var CX = X + W / 2;                     // centro horizontal de la columna
 var XD = 90;                            // borde derecho de la base
 var XR = 470;                           // borde izquierdo de la columna derecha
@@ -229,11 +232,11 @@ function cajaNodo(n){
            ' aria-label="Nodo ' + n.id + ' ' + n.nom + ', ' + n.archivos.length + ' archivos">' +
       '<rect class="caja" x="' + X + '" y="' + y + '" width="' + W + '" height="' + H + '" rx="8"/>' +
       '<rect class="acento-izq" x="' + X + '" y="' + (y + 1) + '" width="3" height="' + (H - 2) + '"/>' +
-      '<text class="num" x="' + (X + 14) + '" y="' + (y + 20) + '">' + n.id + '</text>' +
-      '<text class="nom" x="' + (X + 36) + '" y="' + (y + 20) + '">' + n.nom + '</text>' +
-      (marca ? '<text class="marca" x="' + (X + W - 10) + '" y="' + (y + 20) + '" text-anchor="end">' + marca + '</text>' : '') +
-      '<text class="hace" x="' + (X + 36) + '" y="' + (y + 36) + '">' + n.svg + '</text>' +
-      '<text class="meta" x="' + (X + 36) + '" y="' + (y + 50) + '">' + n.archivos.length +
+      '<text class="num" x="' + (X + 14) + '" y="' + (y + 18) + '">' + n.id + '</text>' +
+      '<text class="nom" x="' + (X + 36) + '" y="' + (y + 18) + '">' + n.nom + '</text>' +
+      (marca ? '<text class="marca" x="' + (X + W - 10) + '" y="' + (y + 18) + '" text-anchor="end">' + marca + '</text>' : '') +
+      '<text class="hace" x="' + (X + 36) + '" y="' + (y + 33) + '">' + n.svg + '</text>' +
+      '<text class="meta" x="' + (X + 36) + '" y="' + (y + 46) + '">' + n.archivos.length +
         ' archivos · ' + corre + ' en producción</text>' +
     '</g>';
 }
@@ -248,7 +251,7 @@ function flechaV(x, y1, y2){
   return '<path class="arista" d="M ' + x + ' ' + y1 + ' L ' + x + ' ' + y2 + '" marker-end="url(#pta)"/>';
 }
 
-var s = '<svg viewBox="0 0 715 700" role="img" aria-label="DAG del pipeline">';
+var s = '<svg viewBox="0 0 715 622" role="img" aria-label="DAG del pipeline">';
 s += '<defs>' +
   '<marker id="pta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">' +
     '<path d="M 0 0 L 8 4 L 0 8 z" fill="var(--linea)"/></marker>' +
@@ -261,53 +264,54 @@ s += '<defs>' +
 '</defs>';
 
 /* la base, a la izquierda: la leen y escriben 6 de los 7 */
-s += '<g><rect class="db" x="16" y="72" width="74" height="542" rx="8"/>' +
-     '<text class="db-txt" transform="translate(53,343) rotate(-90)" text-anchor="middle">db/pipeline.duckdb</text></g>';
+s += '<g><rect class="db" x="16" y="66" width="74" height="486" rx="8"/>' +
+     '<text class="db-txt" transform="translate(44,309) rotate(-90)" text-anchor="middle">db/pipeline.duckdb</text>' +
+     '<text class="nota" transform="translate(70,309) rotate(-90)" text-anchor="middle">la tocan 6 de los 7 · el 03 no</text></g>';
 CON_DB.forEach(function(id){
   var y = FILA[id] + H / 2;
   s += '<path class="arista-db" d="M ' + XD + ' ' + y + ' L ' + X + ' ' + y + '" marker-end="url(#ptd)" marker-start="url(#ptdi)"/>';
 });
-s += '<text class="nota" x="' + (XD + 7) + '" y="' + (FILA["03"] + 26) + '">el 03 es el único</text>';
-s += '<text class="nota" x="' + (XD + 7) + '" y="' + (FILA["03"] + 38) + '">que no toca la base</text>';
 
 /* el corte: tres aristas punteadas que convergen */
-s += '<g><rect class="caja-corte" x="' + XR + '" y="150" width="' + WR + '" height="58" rx="8"/>' +
-  '<text class="txt-corte" x="' + (XR + 14) + '" y="174">Corte con mensaje claro</text>' +
-  '<text class="txt-corte-sub" x="' + (XR + 14) + '" y="190">código de salida 1 · el csv NO se mueve a backup/</text>' +
-  '<text class="txt-corte-sub" x="' + (XR + 14) + '" y="202">se corrige y se vuelve a correr</text></g>';
-s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["01"] + 29) + ' C 445 ' + (FILA["01"] + 29) + ' 445 164 ' + XR + ' 168" marker-end="url(#ptc)"/>';
-s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["02"] + 29) + ' L ' + XR + ' ' + (FILA["02"] + 29) + '" marker-end="url(#ptc)"/>';
-s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["04"] + 29) + ' C 445 ' + (FILA["04"] + 29) + ' 445 196 ' + XR + ' 192" marker-end="url(#ptc)"/>';
-s += '<text class="txt-corte-sub" x="447" y="130" text-anchor="middle">bloqueante</text>';
+s += '<g><rect class="caja-corte" x="' + XR + '" y="136" width="' + WR + '" height="58" rx="8"/>' +
+  '<text class="txt-corte" x="' + (XR + 14) + '" y="158">Corte con mensaje claro</text>' +
+  '<text class="txt-corte-sub" x="' + (XR + 14) + '" y="173">salida 1 · el csv no se mueve</text>' +
+  '<text class="txt-corte-sub" x="' + (XR + 14) + '" y="185">se corrige y se vuelve a correr</text></g>';
+s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["01"] + 26) + ' C 445 ' + (FILA["01"] + 26) + ' 445 146 ' + XR + ' 150" marker-end="url(#ptc)"/>';
+s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["02"] + 26) + ' L ' + XR + ' ' + (FILA["02"] + 26) + '" marker-end="url(#ptc)"/>';
+s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["04"] + 26) + ' C 445 ' + (FILA["04"] + 26) + ' 445 184 ' + XR + ' 180" marker-end="url(#ptc)"/>';
+s += '<text class="txt-corte-sub" x="447" y="112" text-anchor="middle">bloqueante</text>';
 
 /* la columna central */
-s += chip(X, 18, W, "input/&lt;yyyymm&gt;.csv", "el mes nuevo, sin clase");
-s += flechaV(CX, 52, FILA["01"] - 4);
+s += chip(X, 14, W, "input/&lt;yyyymm&gt;.csv", "el mes nuevo, sin clase");
+s += flechaV(CX, 48, FILA["01"] - 4);
 s += flechaV(CX, FILA["01"] + H, FILA["02"] - 4);
 s += flechaV(CX, FILA["02"] + H, FILA["03"] - 4);
 s += flechaV(CX, FILA["03"] + H, FILA["04"] - 4);
 s += flechaV(CX, FILA["04"] + H, FILA["05"] - 4);
 s += flechaV(CX, FILA["05"] + H, FILA["06"] - 4);
 s += flechaV(CX, FILA["06"] + H, FILA["07"] - 4);
-s += flechaV(CX, FILA["07"] + H, 630);
+s += flechaV(CX, FILA["07"] + H, 570);
 NODOS.forEach(function(n){ s += cajaNodo(n); });
-s += chip(X, 634, W, "dashboards/reporte.html", "lo que mira un humano");
+s += chip(X, 574, W, "dashboards/reporte.html", "lo que mira un humano");
 
 /* las dos ramas de salida */
-s += '<path class="arista" d="M ' + (X + W) + ' ' + (FILA["05"] + 29) + ' L ' + (XR - 5) + ' ' + (FILA["05"] + 29) + '" marker-end="url(#pta)"/>';
-s += chip(XR, FILA["05"] + 12, WR, "output/churn_&lt;yyyymm&gt;.csv", "LA ENTREGA: los que se estimulan");
-s += '<path class="arista" d="M ' + (X + W) + ' ' + (FILA["07"] + 29) + ' L ' + (XR - 5) + ' ' + (FILA["07"] + 29) + '" marker-end="url(#pta)"/>';
-s += chip(XR, FILA["07"] + 12, WR, "backup/&lt;yyyymm&gt;.csv", "sólo si la corrida terminó entera");
+s += '<path class="arista" d="M ' + (X + W) + ' ' + (FILA["05"] + 29) + ' L ' + (XR - 5) + ' ' + (FILA["05"] + 26) + '" marker-end="url(#pta)"/>';
+s += chip(XR, FILA["05"] + 9, WR, "output/churn_&lt;yyyymm&gt;.csv", "LA ENTREGA: los que se estimulan");
+s += '<path class="arista" d="M ' + (X + W) + ' ' + (FILA["07"] + 29) + ' L ' + (XR - 5) + ' ' + (FILA["07"] + 26) + '" marker-end="url(#pta)"/>';
+s += chip(XR, FILA["07"] + 9, WR, "backup/&lt;yyyymm&gt;.csv", "sólo si la corrida terminó entera");
 s += '</svg>';
 
 document.getElementById("grafo").innerHTML = s;
 
-var bt = document.createElement("button");
+var bt = document.createElement("div");
 bt.className = "transv";
-bt.type = "button";
+bt.setAttribute("role", "button");
+bt.setAttribute("tabindex", "0");
 bt.setAttribute("data-id", "tr");
 bt.setAttribute("aria-current", "false");
-bt.innerHTML = '<b>Transversales</b> &nbsp;<span>— 8 archivos que atraviesan los 7 nodos: orquestan, configuran, prueban la corrida entera, la deshacen y la operan</span>';
+bt.innerHTML = '<b>Transversales · 8 archivos</b>' +
+  '<span>No están en el grafo porque atraviesan los siete nodos: orquestan, configuran, prueban la corrida entera, la deshacen y la operan.</span>';
 document.getElementById("extra").appendChild(bt);
 
 function mostrar(id){
