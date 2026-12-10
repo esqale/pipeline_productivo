@@ -1304,39 +1304,3 @@ recalculado da exactamente lo mismo que la base (diferencia 0).
 diseño: E1 y E2 se diferencian en una sola cosa, reentrenar o no. Con ventanas de
 distinto largo, cuando una le gana a la otra no se sabe si fue por reentrenar o por
 tener más historia.
-
----
-
-## 21. El pipeline arranca en 201911, no en 202001
-
-Hasta acá la historia sembrada era 201901–201912 y el pipeline procesaba desde
-202001. Pero 201911 y 201912 no se usaron para nada: E2 entrena hasta 201909 y elige
-su k en 201910, y el walk-forward de 2019 termina en 201910. Son dos meses que
-ninguna estrategia vio. Se corrió una copia de prod procesando **201911 → 202006**
-completo, como el jueves (sembrado 201901–201910).
-
-| | 201911 | 201912 | 202001 | 202002 | 202003 | 202004 | total |
-|---|---|---|---|---|---|---|---|
-| E1 | 356,9 | **298,1** | 244,1 | 27,0 | 134,6 | **172,7** | 1.233,4 M |
-| E2 | **365,6** | 296,3 | **258,9** | **36,7** | **150,0** | 164,3 | 1.271,8 M |
-
-- En los dos meses de antes de la pandemia **E1 y E2 empatan**: mismo AUC (0,921 y
-  0,934) y diferencias de +2,4% y −0,6%.
-- 2020 da **idéntico** a la corrida que arrancaba en 202001, peso por peso: lo
-  único que cambia es la historia que ve la regla de campeón.
-
-| decide | meses cerrados | E2 sobre E1 | campeona (desde 201911) | campeona (desde 202001) |
-|---|---|---|---|---|
-| 202003 | 2 | +1,0% | E1 | E1 (sin datos suficientes) |
-| 202004 | 3 | +2,4% | E1 | E1 (sin datos suficientes) |
-| 202005 | 4 | +3,4% | E1 | **E2** (+9,0% en 2 meses) |
-| 202006 | 5 | — | E1 (E2 vetada) | E1 (E2 vetada) |
-| 202007 | 6 | +3,1% | E1 | **E2** (+5,4% en 4 meses), si el veto no la frena |
-
-Arrancando en 202001, E2 llegaba a campeona por dos meses buenos de un año raro
-(202001–02) y la regla tenía que deshacerlo un mes después con el veto. Con 201911
-en la cuenta, esos mismos meses quedan junto a dos de empate y la ventaja no llega al
-margen. Y para 202007 la diferencia es concreta: desde 202001, E2 se coronaba por
-+5,4% justo después de descalibrarse en 202006 (el veto probablemente la frene igual
-si sigue descalibrada, pero no está garantizado); desde 201911 sigue E1, la que se
-reentrena. **Se adopta** (decisión 37).

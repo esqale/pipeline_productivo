@@ -2,13 +2,13 @@
 
 Hace dos cosas, las dos desde el crudo de la catedra:
 
-  1. Llena datos/historia/<mes>.parquet con 201901..201910.
+  1. Llena datos/historia/<mes>.parquet con 201901..201912.
      Es "el pasado que la empresa ya tiene". El pipeline no lo procesa: lo
      consulta. Son exactamente los meses que la consigna permite para definir
      estrategias y modelos.
 
   2. Escribe input/<mes>.csv para los meses que SI se van a procesar
-     (201911..202006 por defecto, DECISIONES 37), con el mismo formato que entrega la
+     (202001..202006 por defecto), con el mismo formato que entrega la
      catedra: separador coma, con encabezado, sin clase alguna.
 
 Correr una sola vez, en la VM:
@@ -58,8 +58,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--fuente", default=None,
                     help="parquet o csv.gz de origen; por defecto el panel si existe")
-    ap.add_argument("--historia", default="201901:201910", help="meses que van a datos/historia/")
-    ap.add_argument("--input", default="201911:202006", help="meses que van a input/ como csv")
+    ap.add_argument("--historia", default="201901:201912", help="meses que van a datos/historia/")
+    ap.add_argument("--input", default="202001:202006", help="meses que van a input/ como csv")
     a = ap.parse_args()
 
     fuente = a.fuente or (PANEL if Path(PANEL).exists() else CRUDO)

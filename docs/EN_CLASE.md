@@ -64,8 +64,7 @@ historia**, y el pipeline te lo dice recién cuando apretás el botón.
 gcloud compute ssh pipeline-vm --zone southamerica-east1-a --command "sudo -u alejandro ls /home/alejandro/pipeline_productivo/datos/historia/"
 ```
 
-Tienen que estar los doce meses de 2019 **y** 202001 a 202006 (201901–201910 son
-historia sembrada; 201911 en adelante son meses procesados por el pipeline, DECISIONES 37). Si falta 202006,
+Tienen que estar los doce meses de 2019 **y** 202001 a 202006. Si falta 202006,
 procesalo antes de que empiece la clase (está en `input/`, o se vuelve a poner ahí
 con `uv run tools/reiniciar.py 202006 --si`).
 

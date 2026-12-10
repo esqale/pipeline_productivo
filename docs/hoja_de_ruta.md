@@ -65,7 +65,6 @@ Se hacen en la laptop, con commit y push; nunca en la VM. Cada una tiene que pas
 | 3.8 | BAJA+1 como positivo, controlado (pesos 0,2 y 0,5) | 3.7 | ✅ 08/12: sólo gana usado para ordenar, +0,7% en 2019. No entra para el jueves (DECISIONES 33) |
 | 3.10 | Promedio de E1 y E2 como tercera estrategia, ensayado en 2020 | 3.7 | ✅ 09/12: no le saca el margen a E1 y hereda la descalibración de E2; no entra (DECISIONES 35) |
 | 3.11 | E2 con todos los meses usables de 2019 (201903–201909) | 3.7 | ✅ 09/12: +0,7%, dentro del ruido, y se descalibra igual en 202006; no se adopta (DECISIONES 36) |
-| 3.12 | El pipeline arranca en 201911 (historia sembrada 201901–201910) | 3.11 | ✅ 09/12: E1 y E2 empatan en 201911–12; la regla no corona a E2 por dos meses buenos (DECISIONES 37) |
 | 3.9 | *Después del jueves:* correr la variante de BAJA+1 sobre 202001–202006 | 3.8 | ⬜ |
 
 ### 4. Estrategias y participación
