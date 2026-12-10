@@ -19,8 +19,20 @@ flowchart TD
     P2 -. bloqueante .-> X
     P4 -. bloqueante .-> X
 
-    DB[(db/pipeline.duckdb)] <--> P1 & P2 & P4 & P5 & P6 & P7
+    P2 & P4 --> DB[(db/pipeline.duckdb)]
+    DB <--> P5 & P6 & P7
 ```
+
+La base la tocan **cinco** de los siete pasos. El 02 y el 04 sólo escriben
+(borran las filas de ese mes y las vuelven a insertar, por eso un mes se puede
+reprocesar sin duplicar). El 05, el 06 y el 07 además **leen**: el 05 consulta la
+historia de ganancia para elegir campeona, el 06 lee los scores que guardó el 05 y
+el 07 lee todo para armar el reporte.
+
+El 01 y el 03 no la tocan. El `duckdb.connect()` del 01 es **en memoria**, sólo para
+parsear el csv, y decide si el mes ya se procesó mirando los archivos en disco
+(`backup/` e `historia/`), no una tabla. El 03 entra historia y sale una tabla en
+memoria, sin guardar nada.
 
 ## Pasos y owners
 

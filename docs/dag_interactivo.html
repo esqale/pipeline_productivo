@@ -121,7 +121,7 @@ var NODOS = [
   {
     id:"01", nom:"Ingesta", svg:"csv → parquet, valida el período", corta:true,
     sub:"Lee el csv que llegó, verifica que sea el mes que corresponde y lo deja como parquet en la historia.",
-    porque:"Es el único paso que toca el archivo tal como llega de afuera. Si acepta un mes equivocado o reprocesa uno ya hecho, <b>todo lo que sigue trabaja sobre datos mal puestos</b>, así que corta antes de escribir nada.",
+    porque:"Es el único paso que toca el archivo tal como llega de afuera. Si acepta un mes equivocado o reprocesa uno ya hecho, <b>todo lo que sigue trabaja sobre datos mal puestos</b>, así que corta antes de escribir nada. Tampoco toca la base: su <code>duckdb.connect()</code> es en memoria, y decide si el mes ya se procesó mirando los archivos en disco, no una tabla.",
     archivos:[
       ["src/paso01_ingesta.py","Tipos fijos, TRY_CAST, lista de nulos. Escribe datos/historia/&lt;mes&gt;.parquet","corre"],
       ["tests/test_ingesta.py","17 verificaciones: mes equivocado, columnas de más, tipos raros","test"],
@@ -142,7 +142,7 @@ var NODOS = [
   {
     id:"03", nom:"Feature engineering", svg:"lags y deltas sobre 9 meses de historia", corta:false,
     sub:"Junta la historia y fabrica las ~1.280 variables con las que el modelo decide.",
-    porque:"Un cliente que se va no se reconoce por cuánto tiene, sino por <b>cuánto cambió respecto de sí mismo</b>. Es además <b>el único paso que no toca la base</b>: entra historia, sale una tabla en memoria. Los lags se arman por mes de calendario con una grilla completa, no por fila anterior: ese bug ya nos pasó.",
+    porque:"Un cliente que se va no se reconoce por cuánto tiene, sino por <b>cuánto cambió respecto de sí mismo</b>. Es además uno de los <b>dos pasos que no tocan la base</b>, con la ingesta: entra historia, sale una tabla en memoria. Los lags se arman por mes de calendario con una grilla completa, no por fila anterior: ese bug ya nos pasó.",
     archivos:[
       ["src/paso03_fe.py","Junta los 9 meses de historia y llama a la librería","corre"],
       ["src/fe.py","<b>La librería.</b> Grilla cliente × mes, shift, ventanas de 3, tendencia, percentiles","corre"],
@@ -229,7 +229,8 @@ var CX = X + W / 2;                     // centro horizontal de la columna
 var XD = 90;                            // borde derecho de la base
 var XR = 470;                           // borde izquierdo de la columna derecha
 var WR = 235;
-var CON_DB = ["01","02","04","05","06","07"];
+var SOLO_ESCRIBEN = ["02","04"];          // DELETE + INSERT, no leen nada de la base
+var LEEN_Y_ESCRIBEN = ["05","06","07"];   // consultan la historia y ademas escriben
 
 function esc(t){ return t; }
 
@@ -270,13 +271,19 @@ s += '<defs>' +
     '<path d="M 0 0 L 8 4 L 0 8 z" fill="var(--linea)"/></marker>' +
   '<marker id="ptdi" viewBox="0 0 8 8" refX="1" refY="4" markerWidth="6" markerHeight="6" orient="auto">' +
     '<path d="M 8 0 L 0 4 L 8 8 z" fill="var(--linea)"/></marker>' +
+  '<marker id="ptdi2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">' +
+    '<path d="M 0 0 L 8 4 L 0 8 z" fill="var(--linea)"/></marker>' +
 '</defs>';
 
 /* la base, a la izquierda: la leen y escriben 6 de los 7 */
-s += '<g><rect class="db" x="16" y="66" width="74" height="486" rx="8"/>' +
-     '<text class="db-txt" transform="translate(44,309) rotate(-90)" text-anchor="middle">db/pipeline.duckdb</text>' +
-     '<text class="nota" transform="translate(70,309) rotate(-90)" text-anchor="middle">la tocan 6 de los 7 · el 03 no</text></g>';
-CON_DB.forEach(function(id){
+s += '<g><rect class="db" x="16" y="136" width="74" height="416" rx="8"/>' +
+     '<text class="db-txt" transform="translate(44,344) rotate(-90)" text-anchor="middle">db/pipeline.duckdb</text>' +
+     '<text class="nota" transform="translate(70,344) rotate(-90)" text-anchor="middle">la tocan 5 de los 7 · el 01 y el 03 no</text></g>';
+SOLO_ESCRIBEN.forEach(function(id){
+  var y = FILA[id] + H / 2;
+  s += '<path class="arista-db" d="M ' + X + ' ' + y + ' L ' + XD + ' ' + y + '" marker-end="url(#ptdi2)"/>';
+});
+LEEN_Y_ESCRIBEN.forEach(function(id){
   var y = FILA[id] + H / 2;
   s += '<path class="arista-db" d="M ' + XD + ' ' + y + ' L ' + X + ' ' + y + '" marker-end="url(#ptd)" marker-start="url(#ptdi)"/>';
 });
@@ -353,7 +360,7 @@ function inicio(){
   document.getElementById("panel").innerHTML =
     '<h2>Los 7 nodos</h2>' +
     '<p class="sub">Los pasos corren en orden y se pasan un objeto <code>Contexto</code>. Si uno lanza un error bloqueante, la corrida se corta y el csv no se mueve.</p>' +
-    '<div class="porque">Elegí un nodo en el grafo. Mirá tres cosas que el dibujo dice y una lista no: <b>01, 02 y 04 pueden cortar</b> la corrida; <b>el 05 bifurca</b> (escribe la entrega y sigue hacia el 06); y <b>la base la tocan 6 de los 7</b> — el 03 es el único que entra y sale sin guardar nada.</div>' +
+    '<div class="porque">Elegí un nodo en el grafo. Mirá tres cosas que el dibujo dice y una lista no: <b>01, 02 y 04 pueden cortar</b> la corrida; <b>el 05 bifurca</b> (escribe la entrega y sigue hacia el 06); y <b>la base la tocan 5 de los 7</b> — el 01 y el 03 entran y salen sin guardar nada en ella. Flecha hacia la base: ese paso sólo escribe. Flecha de ida y vuelta: lee la historia y además escribe.</div>' +
     '<div class="leyenda" style="border-top:none; padding-top:0; margin-top:0">' +
     '<p><span class="et corre">corre</span> se ejecuta en producción, al puntuar un mes nuevo</p>' +
     '<p><span class="et">experimento</span> midió una alternativa y decidió algo. No corre</p>' +
