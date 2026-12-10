@@ -85,6 +85,13 @@
   code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--fondo); border:1px solid var(--borde); border-radius:4px; padding:1px 5px; white-space:nowrap}
   .et{display:inline-block; padding:2px 7px; border-radius:4px; font-size:11px; white-space:nowrap; border:1px solid var(--borde-fuerte); color:var(--tinta-media); background:var(--fondo)}
   .et.corre{border-color:var(--acento); color:var(--acento); background:var(--acento-suave); font-weight:600}
+  .volver{
+    display:inline-block; margin:0 0 12px; cursor:pointer; font:inherit; font-size:12.5px;
+    color:var(--tinta-media); background:var(--fondo); border:1px solid var(--borde-fuerte);
+    border-radius:6px; padding:4px 10px;
+  }
+  .volver:hover{border-color:var(--acento); color:var(--acento)}
+  .volver:focus-visible{outline:2px solid var(--acento); outline-offset:2px}
   .leyenda{margin-top:16px; padding-top:14px; border-top:1px solid var(--borde); font-size:12.5px; color:var(--tinta-suave)}
   .leyenda p{margin:0 0 6px}
   .leyenda .et{margin-right:5px}
@@ -317,6 +324,9 @@ document.getElementById("extra").appendChild(bt);
 function mostrar(id){
   var n = TODOS.filter(function(x){ return x.id === id; })[0];
   if (!n) return;
+  // clic sobre el nodo ya abierto: vuelve al resumen
+  var ya = document.querySelector('[data-id="' + id + '"][aria-current="true"]');
+  if (ya) { inicio(); return; }
   document.querySelectorAll('[data-id]').forEach(function(e){
     e.setAttribute("aria-current", e.getAttribute("data-id") === id ? "true" : "false");
   });
@@ -326,6 +336,7 @@ function mostrar(id){
       '</td><td><span class="et' + (a[2] === "corre" ? " corre" : "") + '">' + a[2] + '</span></td></tr>';
   }).join("");
   document.getElementById("panel").innerHTML =
+    '<button class="volver" type="button">← Los 7 nodos</button>' +
     '<h2>' + (n.id === "tr" ? "" : n.id + " · ") + n.nom + '</h2>' +
     '<p class="sub">' + n.sub + '</p>' +
     '<div class="porque">' + n.porque + '</div>' +
@@ -335,6 +346,7 @@ function mostrar(id){
 }
 
 function inicio(){
+  document.querySelectorAll('[data-id]').forEach(function(e){ e.setAttribute("aria-current", "false"); });
   document.getElementById("panel").innerHTML =
     '<h2>Los 7 nodos</h2>' +
     '<p class="sub">Los pasos corren en orden y se pasan un objeto <code>Contexto</code>. Si uno lanza un error bloqueante, la corrida se corta y el csv no se mueve.</p>' +
@@ -344,14 +356,18 @@ function inicio(){
     '<p><span class="et">experimento</span> midió una alternativa y decidió algo. No corre</p>' +
     '<p><span class="et">test</span> verifica que el paso haga lo que dice</p>' +
     '<p><span class="et">construcción</span> armó algo una vez y quedó guardado</p>' +
-    '<p><span class="et">operación</span> sirve para mirar, deshacer o medir</p></div>';
+    '<p><span class="et">operación</span> sirve para mirar, deshacer o medir</p>' +
+    '<p style="margin-top:11px">Para volver acá: el botón de arriba del panel, la tecla <b>Esc</b>, ' +
+    'o clic de nuevo en el nodo abierto.</p></div>';
 }
 
 document.addEventListener("click", function(e){
+  if (e.target.closest(".volver")) { inicio(); return; }
   var t = e.target.closest("[data-id]");
   if (t) mostrar(t.getAttribute("data-id"));
 });
 document.addEventListener("keydown", function(e){
+  if (e.key === "Escape") { inicio(); return; }
   if (e.key !== "Enter" && e.key !== " ") return;
   var t = e.target.closest && e.target.closest("[data-id]");
   if (t) { e.preventDefault(); mostrar(t.getAttribute("data-id")); }
