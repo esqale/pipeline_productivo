@@ -26,6 +26,7 @@ experimento, está en [hallazgos.md](hallazgos.md). Acá está el hilo que une t
 10. [La operación: el reloj, la VM, los errores](#10-la-operación)
 11. [Preguntas que te pueden hacer, con la respuesta corta](#11-preguntas-con-respuesta-corta)
 12. [Lo que no sabemos](#12-lo-que-no-sabemos)
+13. [Los 44 archivos, en el orden en que se hicieron](#13-los-44-archivos)
 
 ---
 
@@ -1394,6 +1395,117 @@ Decir esto es parte de entender el pipeline, no una debilidad del trabajo.
 5. **El `k` de E2 está congelado desde 201910.** Es a propósito (es la retadora, está para
    envejecer a la vista), pero significa que su comparación contra E1 se vuelve menos
    informativa a medida que pasan los meses.
+
+---
+
+<a name="13-los-44-archivos"></a>
+## 13. Los 44 archivos, en el orden en que se hicieron
+
+Las secciones anteriores cuentan **qué** se decidió. Ésta cuenta **con qué script se
+decidió cada cosa**, en el orden en que se construyó el proyecto de cero. Sirve para
+contestar "¿y esto cómo lo midieron?" apuntando a un archivo.
+
+### Fase 0 — lo que nos dan
+
+Un csv por mes de la cátedra: 154 columnas, una fila por cliente, sin clase. Nada
+nuestro todavía.
+
+### Fase 1 — armar el dataset (4 archivos)
+
+| archivo | qué hace |
+|---|---|
+| `tools/armar_panel.py` | apila los meses crudos y **deriva `clase_ternaria`** de la presencia del cliente. Acá nace la respuesta, que no venía en ningún archivo |
+| `src/fe.py` | la **librería** de variables: lags por calendario, ventanas de 3, tendencia, percentiles. No se corre sola; la llaman los demás |
+| `tools/armar_features.py` | pasa el panel por `fe.py` y deja el parquet de ~1.280 variables. Mide tiempo y memoria |
+| `tools/prueba_lags.py` | el chequeo que encontró **el bug de lags** (la fila anterior no es el mes anterior) |
+
+### Fase 2 — el banco de pruebas (1 archivo, el más importante de todos)
+
+`tools/lab2019.py` es el **piso común** de todos los experimentos que vienen: el
+walk-forward 201906-201910, la ganancia, el techo, el AUC, el sorteo del undersampling,
+el desinflado, un candado para que dos experimentos no se peleen por los 8 núcleos de la
+VM, y `verificar()`, que **corta** si alguien pide 201911 o 201912.
+
+Que todos los experimentos usen el mismo banco es lo que los hace comparables entre sí.
+Sin esto, cada medición sería contra una vara distinta y ninguna conclusión se podría
+apilar sobre otra.
+
+### Fase 3 — las preguntas de modelado, una por una (11 scripts, 10 preguntas)
+
+Cada script contesta **una** pregunta, y el orden cuenta una historia:
+
+| # | pregunta | script | respuesta |
+|---|---|---|---|
+| 1 | ¿reentrenar cada mes o congelar? | `entrenar_ab.py`, `ventana_corrida.py` | reentrenar, +2,3% |
+| 2 | ¿el corte se tunea o se deduce? | `corte_probabilidad.py` | deducido, 2,5% |
+| 3 | ¿hace falta calibrar además? | `calibrar.py` | no |
+| 4 | *(los tres de arriba, rehechos sin tocar 2020)* | `experimentos2019.py` | dos conclusiones se suavizaron, una se fortaleció |
+| 5 | ¿cuántas variables sirven de verdad? | `canaritos.py` | sólo 28 de 1.280 le ganan al ruido |
+| 6 | ¿y entonces conviene recortar? | `escalera_variables.py` | **no**: recortar a 28 cuesta 4,9% |
+| 7 | ¿los hiperparámetros se pueden mejorar? | `optuna2019.py` | no, gana el default |
+| 8 | ¿cuántas semillas, cuántos árboles, `BAJA+1`? | `lab_recetas.py` | 10 semillas, 500 rondas, sin `BAJA+1` |
+| 9 | ¿entrenar con el mes más nuevo? ¿corregir por tasa de baja? | `lab_ventana.py` | las dos pierden |
+| 10 | ¿variantes sobre 2020, sin reentrenar? | `evaluar_2020.py` | el promedio E1+E2 no alcanza el margen |
+
+**La historia que cuenta ese orden:** los experimentos 1, 2 y 3 se hicieron primero
+sobre meses de **2020**. Después caímos en que la consigna reserva 2020 para la corrida
+en vivo, y el 4 los **rehizo** dentro de 2019, conclusión por conclusión. Dos cambiaron
+de intensidad al rehacerlas (la de reentrenar y la de calibrar) y una salió más fuerte
+(la del corte deducido). Eso es lo que hace creíble todo el resto: cuando una medición
+nuestra no sobrevivió, está escrito que no sobrevivió.
+
+### Fase 4 — congelar y dejarlo andando (2 archivos)
+
+| archivo | qué hace |
+|---|---|
+| `tools/entrenar_e2.py` | entrena E2 una sola vez (201907-201909) y lo deja en `modelos/`. **Guarda el anterior en vez de pisarlo** |
+| `tools/sembrar_historia.py` | prepara la VM: convierte el crudo de la cátedra en la historia de 2019 que el pipeline necesita para arrancar |
+
+### Fase 5 — probar que no se rompe (9 archivos)
+
+| archivo | qué prueba |
+|---|---|
+| `tests/` (6 archivos) | 25 verificaciones de la regla de campeón, 17 de la ingesta, más calidad pre, calidad post, columnas apagadas y AUC |
+| `tools/romper_archivo.py` | **fabrica** meses rotos a propósito a partir de un mes real |
+| `tools/bateria_pruebas.py` | corre `run.py` de verdad sobre 12 de esos meses y verifica código de salida, mensaje y estado |
+| `tools/repasar_campeon.py` | rejuega la regla de campeón sobre los meses ya corridos, **sin reentrenar**: contesta "¿este cambio altera alguna decisión que ya tomamos?" |
+
+### Fase 6 — operación y medición (7 archivos)
+
+`tools/medir_tiempo.py` (cuánto cuesta cada semilla de más, sin tocar `config.py`),
+`tools/tablero.py` (la cáscara con un botón sobre `run.py`), `tools/reiniciar.py`
+(deshacer un mes), `tools/estado.sh` (qué está haciendo la VM),
+`tools/correr_de_noche.sh` (dejarla trabajando sola sin depender de que haya alguien
+conectado), `tools/backfill_auc.py` y `tools/backfill_reporte.py` (completar datos de
+meses que se cerraron antes de que esas columnas existieran).
+
+### Fase 7 — el pipeline mensual (10 archivos)
+
+`run.py` + `src/config.py` + los siete pasos. Es la sección 4 de este documento, y es
+**lo único de todo esto que corre el jueves**.
+
+### El conteo
+
+| fase | scripts |
+|---|---|
+| construir el dataset | 4 |
+| banco de pruebas | 1 |
+| las diez preguntas de modelado | 11 |
+| congelar | 2 |
+| probar | 9 |
+| operar | 7 |
+| el pipeline mensual | 10 |
+| **total** | **44** |
+
+Contado contra el repositorio: `run.py` (1) + `src/` (10 archivos `.py`) + `tests/` (6)
++ `tools/` (27). El archivo 45 es `src/reporte_plantilla.html`, la plantilla del
+reporte, que no es código.
+
+Más 4 en la rama `hallazgos-y-experimentos` (`ab_recetas.py`, `fe_v2.py`,
+`armar_features_v2.py`, `confirmar_baja1.py`), que no están en `main`.
+
+Y la frase que lo resume: **de 44 archivos, 10 corren el jueves. Los otros 34 existen
+para poder justificar esos 10.**
 
 ---
 
