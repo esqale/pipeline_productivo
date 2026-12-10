@@ -280,7 +280,7 @@ s += '<g><rect class="caja-corte" x="' + XR + '" y="136" width="' + WR + '" heig
 s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["01"] + 26) + ' C 445 ' + (FILA["01"] + 26) + ' 445 146 ' + XR + ' 150" marker-end="url(#ptc)"/>';
 s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["02"] + 26) + ' L ' + XR + ' ' + (FILA["02"] + 26) + '" marker-end="url(#ptc)"/>';
 s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["04"] + 26) + ' C 445 ' + (FILA["04"] + 26) + ' 445 184 ' + XR + ' 180" marker-end="url(#ptc)"/>';
-s += '<text class="txt-corte-sub" x="447" y="112" text-anchor="middle">bloqueante</text>';
+s += '<text class="txt-corte-sub" x="' + XR + '" y="128">bloqueante · las tres aristas punteadas</text>';
 
 /* la columna central */
 s += chip(X, 14, W, "input/&lt;yyyymm&gt;.csv", "el mes nuevo, sin clase");
