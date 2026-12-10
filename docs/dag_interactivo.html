@@ -10,135 +10,106 @@
     --tinta:#1c1b19; --tinta-media:#5c5953; --tinta-suave:#8a867e;
     --acento:#2f6f9f; --acento-suave:#eaf2f8;
     --corte:#9a5428; --corte-suave:#fbeee5;
-    --barra:#c8d8e6;
+    --linea:#b5b1a9;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --fondo:#18181a; --tarjeta:#212124; --borde:#34343a; --borde-fuerte:#46464e;
-      --tinta:#eceaea; --tinta-media:#a9a6a2; --tinta-suave:#7e7b76;
+      --fondo:#18181a; --tarjeta:#26262a; --borde:#34343a; --borde-fuerte:#4b4b53;
+      --tinta:#eceaea; --tinta-media:#aaa7a3; --tinta-suave:#807d78;
       --acento:#7fb6e0; --acento-suave:#1e2c38;
       --corte:#d99a6c; --corte-suave:#33251b;
-      --barra:#33506b;
+      --linea:#5a5a62;
     }
   }
   *{box-sizing:border-box}
   body{
-    margin:0; padding:28px 22px 60px;
-    background:var(--fondo); color:var(--tinta);
+    margin:0; padding:26px 22px 60px; background:var(--fondo); color:var(--tinta);
     font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
   }
-  .envoltorio{max-width:1120px; margin:0 auto}
+  .envoltorio{max-width:1240px; margin:0 auto}
   h1{font-size:21px; margin:0 0 4px; letter-spacing:-.2px}
-  .bajada{color:var(--tinta-media); margin:0 0 6px; font-size:14px}
+  .bajada{color:var(--tinta-media); margin:0 0 5px; font-size:14px}
   .bajada b{color:var(--tinta); font-weight:600}
-  .ayuda{color:var(--tinta-suave); font-size:13px; margin:0 0 24px}
+  .ayuda{color:var(--tinta-suave); font-size:13px; margin:0 0 20px}
+  .columnas{display:grid; grid-template-columns:minmax(440px,1fr) minmax(330px,440px); gap:26px; align-items:start}
+  @media (max-width:980px){ .columnas{grid-template-columns:1fr} }
 
-  .columnas{display:grid; grid-template-columns:minmax(300px,380px) 1fr; gap:28px; align-items:start}
-  @media (max-width:860px){ .columnas{grid-template-columns:1fr} }
+  svg{width:100%; height:auto; display:block; overflow:visible}
+  .caja{fill:var(--tarjeta); stroke:var(--borde-fuerte); stroke-width:1}
+  .nodo{cursor:pointer}
+  .nodo .caja{transition:stroke .12s, fill .12s}
+  .nodo:hover .caja{stroke:var(--acento)}
+  .nodo:focus{outline:none}
+  .nodo:focus .caja{stroke:var(--acento); stroke-width:2}
+  .nodo[aria-current="true"] .caja{stroke:var(--acento); stroke-width:2; fill:var(--acento-suave)}
+  .acento-izq{fill:var(--borde-fuerte)}
+  .nodo[aria-current="true"] .acento-izq{fill:var(--acento)}
+  .num{fill:var(--tinta-suave); font-size:11px; font-variant-numeric:tabular-nums}
+  .nom{fill:var(--tinta); font-size:13.5px; font-weight:600}
+  .hace{fill:var(--tinta-media); font-size:10.5px}
+  .meta{fill:var(--tinta-suave); font-size:10px; font-variant-numeric:tabular-nums}
+  .marca{fill:var(--corte); font-size:9.5px}
+  .chip{fill:var(--fondo); stroke:var(--borde-fuerte); stroke-width:1; stroke-dasharray:3 3}
+  .chip-txt{fill:var(--tinta-media); font-size:11px}
+  .chip-sub{fill:var(--tinta-suave); font-size:9.5px}
+  .arista{stroke:var(--linea); stroke-width:1.4; fill:none}
+  .arista-corte{stroke:var(--corte); stroke-width:1.2; fill:none; stroke-dasharray:4 3}
+  .arista-db{stroke:var(--linea); stroke-width:1; fill:none; stroke-dasharray:2 3}
+  .caja-corte{fill:var(--corte-suave); stroke:var(--corte); stroke-width:1; stroke-dasharray:4 3}
+  .txt-corte{fill:var(--corte); font-size:11.5px; font-weight:600}
+  .txt-corte-sub{fill:var(--corte); font-size:9.5px}
+  .db{fill:var(--fondo); stroke:var(--borde-fuerte); stroke-width:1}
+  .db-txt{fill:var(--tinta-media); font-size:11px; font-weight:600}
+  .nota{fill:var(--tinta-suave); font-size:9.5px}
 
-  .chip{
-    display:inline-block; padding:5px 11px; border-radius:6px; font-size:12.5px;
-    background:var(--tarjeta); border:1px dashed var(--borde-fuerte); color:var(--tinta-media);
+  button.transv{
+    display:block; width:100%; margin:14px 0 0; cursor:pointer; text-align:left;
+    background:var(--fondo); color:inherit; font:inherit;
+    border:1px dashed var(--borde-fuerte); border-radius:9px; padding:9px 13px;
   }
-  .flecha{text-align:center; color:var(--tinta-suave); font-size:15px; line-height:1; margin:5px 0}
+  button.transv:hover{border-color:var(--acento)}
+  button.transv[aria-current="true"]{border-color:var(--acento); border-style:solid; background:var(--acento-suave)}
+  button.transv b{font-size:13.5px}
+  button.transv span{color:var(--tinta-media); font-size:12px}
 
-  button.nodo{
-    display:block; width:100%; text-align:left; cursor:pointer;
-    background:var(--tarjeta); border:1px solid var(--borde); border-left:3px solid var(--borde-fuerte);
-    border-radius:9px; padding:10px 13px; margin:0; color:inherit; font:inherit;
-    transition:border-color .12s, background .12s;
-  }
-  button.nodo:hover{border-color:var(--borde-fuerte)}
-  button.nodo:focus-visible{outline:2px solid var(--acento); outline-offset:2px}
-  button.nodo[aria-current="true"]{
-    border-left-color:var(--acento); background:var(--acento-suave); border-color:var(--acento);
-  }
-  .fila1{display:flex; align-items:baseline; gap:8px}
-  .num{font-variant-numeric:tabular-nums; color:var(--tinta-suave); font-size:12.5px; min-width:17px}
-  .nom{font-weight:600; font-size:14.5px}
-  .cant{margin-left:auto; font-size:12.5px; color:var(--tinta-media); font-variant-numeric:tabular-nums; white-space:nowrap}
-  .hace{color:var(--tinta-media); font-size:12.5px; margin:2px 0 0 25px}
-  .barra{height:3px; background:var(--barra); border-radius:2px; margin:7px 0 0 25px}
-  .marca{
-    display:inline-block; margin-left:6px; padding:1px 6px; border-radius:4px; font-size:11px;
-    background:var(--corte-suave); color:var(--corte); border:1px solid var(--corte); vertical-align:1px;
-  }
-
-  .panel{
-    background:var(--tarjeta); border:1px solid var(--borde); border-radius:11px;
-    padding:20px 22px 24px; position:sticky; top:20px;
-  }
+  .panel{background:var(--tarjeta); border:1px solid var(--borde); border-radius:11px; padding:19px 21px 22px; position:sticky; top:18px}
   .panel h2{font-size:17px; margin:0 0 3px}
-  .panel .sub{color:var(--tinta-media); font-size:13.5px; margin:0 0 16px}
-  .panel .porque{
-    background:var(--fondo); border:1px solid var(--borde); border-radius:8px;
-    padding:11px 14px; margin:0 0 18px; font-size:13.5px; color:var(--tinta-media);
-  }
+  .panel .sub{color:var(--tinta-media); font-size:13.5px; margin:0 0 15px}
+  .panel .porque{background:var(--fondo); border:1px solid var(--borde); border-radius:8px; padding:11px 13px; margin:0 0 16px; font-size:13px; color:var(--tinta-media)}
   .panel .porque b{color:var(--tinta)}
-  table{width:100%; border-collapse:collapse; font-size:13.5px}
-  th{
-    text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.5px;
-    color:var(--tinta-suave); font-weight:600; padding:0 10px 7px 0; border-bottom:1px solid var(--borde);
-  }
-  td{padding:9px 10px 9px 0; border-bottom:1px solid var(--borde); vertical-align:top}
+  table{width:100%; border-collapse:collapse; font-size:13px}
+  th{text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--tinta-suave); font-weight:600; padding:0 9px 6px 0; border-bottom:1px solid var(--borde)}
+  td{padding:8px 9px 8px 0; border-bottom:1px solid var(--borde); vertical-align:top}
   tr:last-child td{border-bottom:none}
-  code{
-    font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;
-    background:var(--fondo); border:1px solid var(--borde); border-radius:4px; padding:1px 5px;
-    white-space:nowrap;
-  }
-  .et{
-    display:inline-block; padding:2px 7px; border-radius:4px; font-size:11.5px; white-space:nowrap;
-    border:1px solid var(--borde-fuerte); color:var(--tinta-media); background:var(--fondo);
-  }
+  code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--fondo); border:1px solid var(--borde); border-radius:4px; padding:1px 5px; white-space:nowrap}
+  .et{display:inline-block; padding:2px 7px; border-radius:4px; font-size:11px; white-space:nowrap; border:1px solid var(--borde-fuerte); color:var(--tinta-media); background:var(--fondo)}
   .et.corre{border-color:var(--acento); color:var(--acento); background:var(--acento-suave); font-weight:600}
-  .leyenda{margin-top:26px; padding-top:16px; border-top:1px solid var(--borde); font-size:12.5px; color:var(--tinta-suave)}
+  .leyenda{margin-top:16px; padding-top:14px; border-top:1px solid var(--borde); font-size:12.5px; color:var(--tinta-suave)}
+  .leyenda p{margin:0 0 6px}
   .leyenda .et{margin-right:5px}
-  .leyenda p{margin:0 0 7px}
 </style>
 </head>
 <body>
 <div class="envoltorio">
-
   <h1>DAG del pipeline</h1>
-  <p class="bajada"><b>44 archivos, 7 nodos.</b> Sólo 10 corren el jueves; los otros 34 existen para poder justificar esos 10.</p>
-  <p class="ayuda">Hacé clic en un nodo para ver qué archivos tiene.</p>
+  <p class="bajada"><b>44 archivos, 7 nodos.</b> Sólo 10 corren en producción, al puntuar un mes nuevo; los otros 34 existen para poder justificar esos 10.</p>
+  <p class="ayuda">Hacé clic en un nodo para ver qué archivos tiene. Un mes = una corrida de <code>run.py &lt;yyyymm&gt;</code>.</p>
 
   <div class="columnas">
     <div>
-      <div class="chip">input/&lt;yyyymm&gt;.csv &nbsp;·&nbsp; lo que llega el jueves</div>
-      <div id="flujo"></div>
-      <div class="flecha">↓</div>
-      <div class="chip">dashboards/reporte.html</div>
-      <div class="flecha" style="margin-top:16px">·</div>
+      <div id="grafo"></div>
       <div id="extra"></div>
     </div>
-
-    <div class="panel" id="panel" aria-live="polite">
-      <h2>Los 7 nodos</h2>
-      <p class="sub">Un mes = una corrida de <code>run.py &lt;yyyymm&gt;</code>. Los pasos corren en orden y se pasan un objeto <code>Contexto</code>.</p>
-      <div class="porque">
-        Elegí un nodo a la izquierda. La barra de cada uno es proporcional a cuántos archivos tiene:
-        <b>el nodo 05 se lleva 15 de los 44</b>, porque es el único donde hay decisiones que se podían tomar de otra manera.
-        Los otros seis hacen lo que hay que hacer y tienen una sola forma correcta de hacerlo.
-      </div>
-      <div class="leyenda" style="border-top:none; padding-top:0; margin-top:0">
-        <p><span class="et corre">corre</span> se ejecuta el jueves, en la corrida de verdad</p>
-        <p><span class="et">experimento</span> midió una alternativa y decidió algo. No corre</p>
-        <p><span class="et">test</span> verifica que el paso haga lo que dice</p>
-        <p><span class="et">construcción</span> armó algo una vez y quedó guardado</p>
-        <p><span class="et">operación</span> sirve para mirar, deshacer o medir</p>
-      </div>
-    </div>
+    <div class="panel" id="panel" aria-live="polite"></div>
   </div>
 </div>
 
 <script>
 var NODOS = [
   {
-    id:"01", nom:"Ingesta", hace:"csv → parquet. Valida período, mes anterior, no reprocesar", corta:true,
+    id:"01", nom:"Ingesta", svg:"csv → parquet, valida el período", corta:true,
     sub:"Lee el csv que llegó, verifica que sea el mes que corresponde y lo deja como parquet en la historia.",
-    porque:"Es el único paso que toca el archivo de la cátedra. Si acepta un mes equivocado o reprocesa uno ya hecho, <b>todo lo que sigue trabaja sobre datos mal puestos</b>, así que corta antes de escribir nada.",
+    porque:"Es el único paso que toca el archivo tal como llega de afuera. Si acepta un mes equivocado o reprocesa uno ya hecho, <b>todo lo que sigue trabaja sobre datos mal puestos</b>, así que corta antes de escribir nada.",
     archivos:[
       ["src/paso01_ingesta.py","Tipos fijos, TRY_CAST, lista de nulos. Escribe datos/historia/&lt;mes&gt;.parquet","corre"],
       ["tests/test_ingesta.py","17 verificaciones: mes equivocado, columnas de más, tipos raros","test"],
@@ -147,19 +118,19 @@ var NODOS = [
     ]
   },
   {
-    id:"02", nom:"Calidad pre", hace:"Columnas, tipos, duplicados, missings, rangos", corta:true,
+    id:"02", nom:"Calidad pre", svg:"columnas, tipos, duplicados, rangos", corta:true,
     sub:"Mira el mes recién ingestado y pregunta si tiene la forma esperada.",
     porque:"No verifica que los datos sean <b>buenos</b>, verifica que no sean <b>raros</b>: que no falten columnas clave, que todas las filas sean del mes que dice, que no haya clientes repetidos. Lo que corta acá se puede arreglar y volver a correr.",
     archivos:[
       ["src/paso02_calidad_pre.py","Chequea faltan_clave, meses_adentro, repetidos, y detecta columnas apagadas","corre"],
       ["tests/test_calidad_pre.py","Cada chequeo contra un caso sano y uno roto","test"],
-      ["tests/test_apagadas.py","La detección de columnas que se apagaron: 99,9% nulos hoy contra 99% ayer","test"]
+      ["tests/test_apagadas.py","La detección de columnas apagadas: 99,9% nulos hoy contra 99% ayer","test"]
     ]
   },
   {
-    id:"03", nom:"Feature engineering", hace:"Lags, deltas, ventanas y tendencias sobre 9 meses", corta:false,
+    id:"03", nom:"Feature engineering", svg:"lags y deltas sobre 9 meses de historia", corta:false,
     sub:"Junta la historia y fabrica las ~1.280 variables con las que el modelo decide.",
-    porque:"Un cliente que se va no se reconoce por cuánto tiene, sino por <b>cuánto cambió respecto de sí mismo</b>. Este nodo es el que escribe eso en columnas. Los lags se arman por mes de calendario con una grilla completa, no por fila anterior: ese bug ya nos pasó.",
+    porque:"Un cliente que se va no se reconoce por cuánto tiene, sino por <b>cuánto cambió respecto de sí mismo</b>. Es además <b>el único paso que no toca la base</b>: entra historia, sale una tabla en memoria. Los lags se arman por mes de calendario con una grilla completa, no por fila anterior: ese bug ya nos pasó.",
     archivos:[
       ["src/paso03_fe.py","Junta los 9 meses de historia y llama a la librería","corre"],
       ["src/fe.py","<b>La librería.</b> Grilla cliente × mes, shift, ventanas de 3, tendencia, percentiles","corre"],
@@ -170,7 +141,7 @@ var NODOS = [
     ]
   },
   {
-    id:"04", nom:"Calidad post", hace:"PSI y missings sobre las 30 variables top", corta:true,
+    id:"04", nom:"Calidad post", svg:"PSI y missings en las 30 top", corta:true,
     sub:"Ya construidas las variables, pregunta si se parecen a las de los meses con que el modelo aprendió.",
     porque:"Un mes puede venir perfecto de forma y aun así estar <b>corrido de distribución</b> — y ahí el modelo puntúa con confianza sobre un mundo que cambió. El PSI mide eso: avisa en 0,10 y corta en 0,25.",
     archivos:[
@@ -179,9 +150,9 @@ var NODOS = [
     ]
   },
   {
-    id:"05", nom:"Score", hace:"Entrena, promedia 10 semillas, elige campeona, escribe el csv", corta:false, escribe:true,
+    id:"05", nom:"Score", svg:"entrena, promedia 10 semillas, decide", corta:false, escribe:true,
     sub:"El único nodo donde hay decisiones. 15 de los 44 archivos son suyos, y 11 son experimentos que no corren.",
-    porque:"Los otros seis nodos hacen lo que hay que hacer. Este <b>elige</b>: con qué meses entrenar, cuántas semillas, dónde cortar, qué estrategia manda. Cada elección tuvo que medirse contra su alternativa, y cada medición dejó un archivo. Donde se acumula código es donde estaba el riesgo.",
+    porque:"Los otros seis hacen lo que hay que hacer. Este <b>elige</b>: con qué meses entrenar, cuántas semillas, dónde cortar, qué estrategia manda. Cada elección tuvo que medirse contra su alternativa, y cada medición dejó un archivo. Donde se acumula código es donde estaba el riesgo. Es también el nodo que <b>bifurca</b>: escribe la entrega y sigue hacia el 06.",
     archivos:[
       ["src/paso05_score.py","414 líneas: undersampling con sorteo por contenido, desinflado, 10 semillas, corte al 2,5%, campeón–retador","corre"],
       ["tests/test_campeon.py","25 verificaciones de la regla de campeona: vetos de salud y margen del 5%","test"],
@@ -201,7 +172,7 @@ var NODOS = [
     ]
   },
   {
-    id:"06", nom:"Target con retraso", hace:"Cierra M−2 y calcula la ganancia que de verdad se hizo", corta:false,
+    id:"06", nom:"Target con retraso", svg:"cierra M−2 y liquida la ganancia", corta:false,
     sub:"Dos meses después de mandar una lista, ya se puede saber si acertó. Este nodo lo anota.",
     porque:"Es lo que convierte el pipeline en algo que <b>aprende de sí mismo</b>: sin esta tabla, campeón–retador no tendría con qué comparar. Guarda enviados, aciertos, ganancia, techo y AUC de <b>todas</b> las estrategias, no sólo de la que mandó.",
     archivos:[
@@ -211,9 +182,9 @@ var NODOS = [
     ]
   },
   {
-    id:"07", nom:"Dashboard", hace:"Regenera reporte.html desde la base", corta:false,
+    id:"07", nom:"Dashboard", svg:"regenera reporte.html", corta:false,
     sub:"Lo único que mira un humano. Es también el único nodo que si falla no cuesta la entrega.",
-    porque:"Cuando este paso corre, <b>el csv ya salió en el 05</b>. Por eso es el único sin test propio: la decisión fue poner el esfuerzo de prueba donde una falla te deja sin entrega.",
+    porque:"Cuando este paso corre, <b>la entrega ya salió en el 05</b>. Por eso es el único sin test propio: la decisión fue poner el esfuerzo de prueba donde una falla te deja sin entrega. Y es el que mueve el csv a backup/, el último acto de la corrida.",
     archivos:[
       ["src/paso07_dashboard.py","Arma el reporte: ganancia por mes, alertas, tiempos, análisis del archivo","corre"],
       ["tools/backfill_reporte.py","Completó el reporte de los meses procesados antes de que existiera","operación"],
@@ -223,9 +194,9 @@ var NODOS = [
 ];
 
 var TRANSVERSALES = {
-  id:"tr", nom:"Transversales", hace:"No son de ningún nodo: atraviesan los siete",
-  sub:"Ocho archivos que no procesan datos. Uno orquesta, uno concentra los parámetros, tres prueban la corrida completa, uno la deshace y dos la operan.",
-  porque:"Esto es la diferencia entre un script y un pipeline: que el mes se pueda <b>correr, verificar, deshacer y volver a correr</b>. Un notebook no tiene nada de esto.",
+  id:"tr", nom:"Transversales",
+  sub:"Ocho archivos que no procesan datos y no están en el grafo porque atraviesan los siete nodos.",
+  porque:"Uno orquesta, uno concentra los parámetros, tres prueban la corrida completa, uno la deshace y dos la operan. Esto es la diferencia entre un script y un pipeline: que el mes se pueda <b>correr, verificar, deshacer y volver a correr</b>.",
   archivos:[
     ["run.py","El orquestador: la lista PASOS y los dos códigos de error (1 bloqueante, 2 imprevisto)","corre"],
     ["src/config.py","Todos los parámetros. El UMBRAL es una cuenta, no un número escrito a mano","corre"],
@@ -237,61 +208,118 @@ var TRANSVERSALES = {
     ["tools/correr_de_noche.sh","Deja la VM trabajando sola, sin depender de que haya alguien conectado","operación"]
   ]
 };
-
 var TODOS = NODOS.concat([TRANSVERSALES]);
-var MAX = 15;
 
-function tarjeta(n){
-  var b = document.createElement("button");
-  b.className = "nodo";
-  b.type = "button";
-  b.setAttribute("data-id", n.id);
-  b.setAttribute("aria-current", "false");
+/* ---- geometria del grafo ---- */
+var X = 150, W = 270, H = 58;          // columna central
+var FILA = {"01":72,"02":150,"03":228,"04":306,"05":384,"06":478,"07":556};
+var CX = X + W / 2;                     // centro horizontal de la columna
+var XD = 90;                            // borde derecho de la base
+var XR = 470;                           // borde izquierdo de la columna derecha
+var WR = 235;
+var CON_DB = ["01","02","04","05","06","07"];
+
+function esc(t){ return t; }
+
+function cajaNodo(n){
+  var y = FILA[n.id];
   var corre = n.archivos.filter(function(a){ return a[2] === "corre"; }).length;
-  b.innerHTML =
-    '<span class="fila1">' +
-      '<span class="num">' + (n.id === "tr" ? "··" : n.id) + '</span>' +
-      '<span class="nom">' + n.nom + '</span>' +
-      (n.corta ? '<span class="marca">puede cortar</span>' : '') +
-      (n.escribe ? '<span class="marca">escribe el csv</span>' : '') +
-      '<span class="cant">' + n.archivos.length + ' arch. · ' + corre + ' corre' + (corre === 1 ? '' : 'n') + '</span>' +
-    '</span>' +
-    '<span class="hace">' + n.hace + '</span>' +
-    '<span class="barra" style="width:' + Math.round(100 * n.archivos.length / MAX) + '%"></span>';
-  b.addEventListener("click", function(){ mostrar(n.id); });
-  return b;
+  var marca = n.corta ? "puede cortar" : (n.escribe ? "escribe el csv" : "");
+  return '<g class="nodo" data-id="' + n.id + '" role="button" tabindex="0" aria-current="false"' +
+           ' aria-label="Nodo ' + n.id + ' ' + n.nom + ', ' + n.archivos.length + ' archivos">' +
+      '<rect class="caja" x="' + X + '" y="' + y + '" width="' + W + '" height="' + H + '" rx="8"/>' +
+      '<rect class="acento-izq" x="' + X + '" y="' + (y + 1) + '" width="3" height="' + (H - 2) + '"/>' +
+      '<text class="num" x="' + (X + 14) + '" y="' + (y + 20) + '">' + n.id + '</text>' +
+      '<text class="nom" x="' + (X + 36) + '" y="' + (y + 20) + '">' + n.nom + '</text>' +
+      (marca ? '<text class="marca" x="' + (X + W - 10) + '" y="' + (y + 20) + '" text-anchor="end">' + marca + '</text>' : '') +
+      '<text class="hace" x="' + (X + 36) + '" y="' + (y + 36) + '">' + n.svg + '</text>' +
+      '<text class="meta" x="' + (X + 36) + '" y="' + (y + 50) + '">' + n.archivos.length +
+        ' archivos · ' + corre + ' en producción</text>' +
+    '</g>';
 }
 
-var flujo = document.getElementById("flujo");
-NODOS.forEach(function(n, i){
-  var f = document.createElement("div");
-  f.className = "flecha";
-  f.textContent = "↓";
-  flujo.appendChild(f);
-  flujo.appendChild(tarjeta(n));
-  if (n.id === "05") {
-    var c = document.createElement("div");
-    c.style.margin = "7px 0 0 25px";
-    c.innerHTML = '<span class="chip" style="border-style:solid">output/churn_&lt;yyyymm&gt;.csv &nbsp;·&nbsp; la entrega</span>';
-    flujo.appendChild(c);
-  }
+function chip(x, y, w, t, sub){
+  return '<g><rect class="chip" x="' + x + '" y="' + y + '" width="' + w + '" height="34" rx="6"/>' +
+    '<text class="chip-txt" x="' + (x + 12) + '" y="' + (y + (sub ? 15 : 21)) + '">' + t + '</text>' +
+    (sub ? '<text class="chip-sub" x="' + (x + 12) + '" y="' + (y + 27) + '">' + sub + '</text>' : '') + '</g>';
+}
+
+function flechaV(x, y1, y2){
+  return '<path class="arista" d="M ' + x + ' ' + y1 + ' L ' + x + ' ' + y2 + '" marker-end="url(#pta)"/>';
+}
+
+var s = '<svg viewBox="0 0 715 700" role="img" aria-label="DAG del pipeline">';
+s += '<defs>' +
+  '<marker id="pta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">' +
+    '<path d="M 0 0 L 8 4 L 0 8 z" fill="var(--linea)"/></marker>' +
+  '<marker id="ptc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto">' +
+    '<path d="M 0 0 L 8 4 L 0 8 z" fill="var(--corte)"/></marker>' +
+  '<marker id="ptd" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">' +
+    '<path d="M 0 0 L 8 4 L 0 8 z" fill="var(--linea)"/></marker>' +
+  '<marker id="ptdi" viewBox="0 0 8 8" refX="1" refY="4" markerWidth="6" markerHeight="6" orient="auto">' +
+    '<path d="M 8 0 L 0 4 L 8 8 z" fill="var(--linea)"/></marker>' +
+'</defs>';
+
+/* la base, a la izquierda: la leen y escriben 6 de los 7 */
+s += '<g><rect class="db" x="16" y="72" width="74" height="542" rx="8"/>' +
+     '<text class="db-txt" transform="translate(53,343) rotate(-90)" text-anchor="middle">db/pipeline.duckdb</text></g>';
+CON_DB.forEach(function(id){
+  var y = FILA[id] + H / 2;
+  s += '<path class="arista-db" d="M ' + XD + ' ' + y + ' L ' + X + ' ' + y + '" marker-end="url(#ptd)" marker-start="url(#ptdi)"/>';
 });
-document.getElementById("extra").appendChild(tarjeta(TRANSVERSALES));
-var db = document.createElement("div");
-db.style.marginTop = "11px";
-db.innerHTML = '<span class="chip">db/pipeline.duckdb &nbsp;·&nbsp; la memoria: la leen y escriben los nodos 01, 02, 04, 05, 06 y 07</span>';
-document.getElementById("extra").appendChild(db);
+s += '<text class="nota" x="' + (XD + 7) + '" y="' + (FILA["03"] + 26) + '">el 03 es el único</text>';
+s += '<text class="nota" x="' + (XD + 7) + '" y="' + (FILA["03"] + 38) + '">que no toca la base</text>';
+
+/* el corte: tres aristas punteadas que convergen */
+s += '<g><rect class="caja-corte" x="' + XR + '" y="150" width="' + WR + '" height="58" rx="8"/>' +
+  '<text class="txt-corte" x="' + (XR + 14) + '" y="174">Corte con mensaje claro</text>' +
+  '<text class="txt-corte-sub" x="' + (XR + 14) + '" y="190">código de salida 1 · el csv NO se mueve a backup/</text>' +
+  '<text class="txt-corte-sub" x="' + (XR + 14) + '" y="202">se corrige y se vuelve a correr</text></g>';
+s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["01"] + 29) + ' C 445 ' + (FILA["01"] + 29) + ' 445 164 ' + XR + ' 168" marker-end="url(#ptc)"/>';
+s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["02"] + 29) + ' L ' + XR + ' ' + (FILA["02"] + 29) + '" marker-end="url(#ptc)"/>';
+s += '<path class="arista-corte" d="M ' + (X + W) + ' ' + (FILA["04"] + 29) + ' C 445 ' + (FILA["04"] + 29) + ' 445 196 ' + XR + ' 192" marker-end="url(#ptc)"/>';
+s += '<text class="txt-corte-sub" x="447" y="130" text-anchor="middle">bloqueante</text>';
+
+/* la columna central */
+s += chip(X, 18, W, "input/&lt;yyyymm&gt;.csv", "el mes nuevo, sin clase");
+s += flechaV(CX, 52, FILA["01"] - 4);
+s += flechaV(CX, FILA["01"] + H, FILA["02"] - 4);
+s += flechaV(CX, FILA["02"] + H, FILA["03"] - 4);
+s += flechaV(CX, FILA["03"] + H, FILA["04"] - 4);
+s += flechaV(CX, FILA["04"] + H, FILA["05"] - 4);
+s += flechaV(CX, FILA["05"] + H, FILA["06"] - 4);
+s += flechaV(CX, FILA["06"] + H, FILA["07"] - 4);
+s += flechaV(CX, FILA["07"] + H, 630);
+NODOS.forEach(function(n){ s += cajaNodo(n); });
+s += chip(X, 634, W, "dashboards/reporte.html", "lo que mira un humano");
+
+/* las dos ramas de salida */
+s += '<path class="arista" d="M ' + (X + W) + ' ' + (FILA["05"] + 29) + ' L ' + (XR - 5) + ' ' + (FILA["05"] + 29) + '" marker-end="url(#pta)"/>';
+s += chip(XR, FILA["05"] + 12, WR, "output/churn_&lt;yyyymm&gt;.csv", "LA ENTREGA: los que se estimulan");
+s += '<path class="arista" d="M ' + (X + W) + ' ' + (FILA["07"] + 29) + ' L ' + (XR - 5) + ' ' + (FILA["07"] + 29) + '" marker-end="url(#pta)"/>';
+s += chip(XR, FILA["07"] + 12, WR, "backup/&lt;yyyymm&gt;.csv", "sólo si la corrida terminó entera");
+s += '</svg>';
+
+document.getElementById("grafo").innerHTML = s;
+
+var bt = document.createElement("button");
+bt.className = "transv";
+bt.type = "button";
+bt.setAttribute("data-id", "tr");
+bt.setAttribute("aria-current", "false");
+bt.innerHTML = '<b>Transversales</b> &nbsp;<span>— 8 archivos que atraviesan los 7 nodos: orquestan, configuran, prueban la corrida entera, la deshacen y la operan</span>';
+document.getElementById("extra").appendChild(bt);
 
 function mostrar(id){
   var n = TODOS.filter(function(x){ return x.id === id; })[0];
   if (!n) return;
-  document.querySelectorAll("button.nodo").forEach(function(b){
-    b.setAttribute("aria-current", b.getAttribute("data-id") === id ? "true" : "false");
+  document.querySelectorAll('[data-id]').forEach(function(e){
+    e.setAttribute("aria-current", e.getAttribute("data-id") === id ? "true" : "false");
   });
   var corre = n.archivos.filter(function(a){ return a[2] === "corre"; }).length;
   var filas = n.archivos.map(function(a){
     return '<tr><td><code>' + a[0] + '</code></td><td>' + a[1] +
-           '</td><td><span class="et' + (a[2] === "corre" ? " corre" : "") + '">' + a[2] + '</span></td></tr>';
+      '</td><td><span class="et' + (a[2] === "corre" ? " corre" : "") + '">' + a[2] + '</span></td></tr>';
   }).join("");
   document.getElementById("panel").innerHTML =
     '<h2>' + (n.id === "tr" ? "" : n.id + " · ") + n.nom + '</h2>' +
@@ -299,8 +327,32 @@ function mostrar(id){
     '<div class="porque">' + n.porque + '</div>' +
     '<table><thead><tr><th>Archivo</th><th>Qué hay ahí</th><th>Rol</th></tr></thead><tbody>' + filas + '</tbody></table>' +
     '<p class="leyenda">' + n.archivos.length + ' archivos en este nodo · ' + corre +
-    ' se ejecuta' + (corre === 1 ? '' : 'n') + ' el jueves</p>';
+      ' en producción</p>';
 }
+
+function inicio(){
+  document.getElementById("panel").innerHTML =
+    '<h2>Los 7 nodos</h2>' +
+    '<p class="sub">Los pasos corren en orden y se pasan un objeto <code>Contexto</code>. Si uno lanza un error bloqueante, la corrida se corta y el csv no se mueve.</p>' +
+    '<div class="porque">Elegí un nodo en el grafo. Mirá tres cosas que el dibujo dice y una lista no: <b>01, 02 y 04 pueden cortar</b> la corrida; <b>el 05 bifurca</b> (escribe la entrega y sigue hacia el 06); y <b>la base la tocan 6 de los 7</b> — el 03 es el único que entra y sale sin guardar nada.</div>' +
+    '<div class="leyenda" style="border-top:none; padding-top:0; margin-top:0">' +
+    '<p><span class="et corre">corre</span> se ejecuta en producción, al puntuar un mes nuevo</p>' +
+    '<p><span class="et">experimento</span> midió una alternativa y decidió algo. No corre</p>' +
+    '<p><span class="et">test</span> verifica que el paso haga lo que dice</p>' +
+    '<p><span class="et">construcción</span> armó algo una vez y quedó guardado</p>' +
+    '<p><span class="et">operación</span> sirve para mirar, deshacer o medir</p></div>';
+}
+
+document.addEventListener("click", function(e){
+  var t = e.target.closest("[data-id]");
+  if (t) mostrar(t.getAttribute("data-id"));
+});
+document.addEventListener("keydown", function(e){
+  if (e.key !== "Enter" && e.key !== " ") return;
+  var t = e.target.closest && e.target.closest("[data-id]");
+  if (t) { e.preventDefault(); mostrar(t.getAttribute("data-id")); }
+});
+inicio();
 </script>
 </body>
 </html>

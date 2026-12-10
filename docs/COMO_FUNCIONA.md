@@ -1482,7 +1482,7 @@ meses que se cerraron antes de que esas columnas existieran).
 ### Fase 7 — el pipeline mensual (10 archivos)
 
 `run.py` + `src/config.py` + los siete pasos. Es la sección 4 de este documento, y es
-**lo único de todo esto que corre el jueves**.
+**lo único de todo esto que corre en producción**, cuando llega un mes nuevo a puntuar.
 
 ### El conteo
 
@@ -1504,8 +1504,8 @@ reporte, que no es código.
 Más 4 en la rama `hallazgos-y-experimentos` (`ab_recetas.py`, `fe_v2.py`,
 `armar_features_v2.py`, `confirmar_baja1.py`), que no están en `main`.
 
-Y la frase que lo resume: **de 44 archivos, 10 corren el jueves. Los otros 34 existen
-para poder justificar esos 10.**
+Y la frase que lo resume: **de 44 archivos, 10 corren en producción. Los otros 34
+existen para poder justificar esos 10.**
 
 ---
 
