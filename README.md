@@ -333,6 +333,8 @@ se bajan a la VM.
 | Documento | Qué tiene |
 |---|---|
 | [docs/COMO_FUNCIONA.md](docs/COMO_FUNCIONA.md) | **El pipeline explicado de cero**: cada paso, cada métrica y el por qué de cada decisión |
+| [docs/CADA_ARCHIVO.md](docs/CADA_ARCHIVO.md) | **Qué hay en cada uno de los 44 archivos**, agrupados por nodo del DAG |
+| [docs/dag_interactivo.html](docs/dag_interactivo.html) | El DAG clickeable: cada nodo muestra sus archivos |
 | [docs/hallazgos.md](docs/hallazgos.md) | **Los experimentos y qué midieron** — incluye los resultados negativos |
 | [docs/DECISIONES.md](docs/DECISIONES.md) | Cada decisión, con la evidencia que la respalda |
 | [docs/DAG.md](docs/DAG.md) | Los pasos de punta a punta y quién es owner de cada uno |

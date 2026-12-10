@@ -1405,6 +1405,10 @@ Las secciones anteriores cuentan **qué** se decidió. Ésta cuenta **con qué s
 decidió cada cosa**, en el orden en que se construyó el proyecto de cero. Sirve para
 contestar "¿y esto cómo lo midieron?" apuntando a un archivo.
 
+Para qué hay **adentro** de cada archivo, uno por uno:
+[CADA_ARCHIVO.md](CADA_ARCHIVO.md). Para el mapa visual:
+[dag_interactivo.html](dag_interactivo.html).
+
 ### Fase 0 — lo que nos dan
 
 Un csv por mes de la cátedra: 154 columnas, una fila por cliente, sin clase. Nada
