@@ -129,9 +129,16 @@ y literalmente se calcula comparando tres listas de `numero_de_cliente`: los del
 Si para saber la clase del mes `m` hace falta la foto de `m+2`, entonces:
 
 - Parado en el mes **M** (el que acabamos de recibir), el mes más nuevo del que
-  **conocemos la clase** es **M−2**.
-- Y el mes más nuevo con el que **se puede entrenar** es **M−3**: su clase se cerró
-  en M−1, que ya tenemos.
+  **conocemos la clase** es **M−2**: para etiquetarlo hacían falta M−1 y M, y los dos
+  están.
+- Y el mes más nuevo con el que el pipeline **entrena** es **M−3**, que es uno menos.
+  **Ojo acá, porque es la pregunta fina:** M−2 ya tiene etiqueta, así que *técnicamente*
+  se podría entrenar con él. No se hace por dos razones. La primera: la etiqueta de M−2
+  depende del archivo **que acaba de llegar**, y si ese archivo viniera incompleto, todo
+  cliente que falte en él parecería una baja y entrenaríamos sobre una mentira. La de
+  M−3 se cerró el mes pasado, con un archivo que ya vimos entero. La segunda, que es la
+  que decidió: **lo medimos y pierde**. Entrenar con `[M−4, M−3, M−2]` da −25 M en 2019
+  y −14 M en 2020 (§8.5).
 
 De ahí salen tres cosas que si no entendés esto parecen arbitrarias:
 
@@ -149,9 +156,12 @@ De ahí salen tres cosas que si no entendés esto parecen arbitrarias:
 
 ### Cuánta historia hace falta para procesar un mes
 
-El feature engineering usa lags de 1 y 2 meses y ventanas de 3 meses. Sobre el mes más
-viejo que se entrena (M−5), un lag2 y una ventana de 3 obligan a leer hasta **M−8**. Por
-eso la ventana de lectura es de **9 meses** (`MESES_HISTORIA_FE = 9`).
+El feature engineering usa lags de 1 y 2 meses y ventanas de 3 meses. El mes más viejo
+que se entrena es **M−5**, y para calcularle el lag2 y la ventana de 3 hay que leer dos
+meses más atrás: hasta **M−7**. La ventana de lectura configurada son **9 meses**
+(`MESES_HISTORIA_FE = 9`, o sea M hasta M−8), así que lee **un mes de más**. Es
+inofensivo —cuesta unos segundos de lectura y nada más— y está anotado en el repo; si
+alguien pregunta, la respuesta es "necesita 8 y lee 9".
 
 Y por eso **el orden de los meses no es opcional**: para procesar 202008 tiene que estar
 202007 en la historia. El pipeline lo verifica en el paso 01 y corta con un mensaje
